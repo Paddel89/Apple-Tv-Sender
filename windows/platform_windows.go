@@ -6,9 +6,13 @@ import (
 	"errors"
 	"os/exec"
 	"runtime"
+	"sync"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
+
+var dialogMu sync.Mutex // only one file dialog at a time
 
 var (
 	comdlg32                 = syscall.NewLazyDLL("comdlg32.dll")
@@ -91,10 +95,18 @@ func utf16z(s string) *uint16 {
 }
 
 func openFileDialog() (string, error) {
+	if !dialogMu.TryLock() {
+		return "", errors.New("Die Dateiauswahl ist schon geöffnet (evtl. hinter dem Browser-Fenster)")
+	}
+	defer dialogMu.Unlock()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	// The Explorer-style dialog needs COM (single-threaded apartment) on this thread.
+	if hr, _, _ := procCoInitializeEx.Call(0, 0x2|0x4); hr == 0 || hr == 1 { // APARTMENTTHREADED | DISABLE_OLE1DDE
+		defer procCoUninitialize.Call()
+	}
 	filter := "Videos und Musik\x00*.mp4;*.m4v;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.flv;*.mpg;*.mpeg;*.m2ts;*.mts;*.ts;*.vob;*.divx;*.3gp;*.mp3;*.m4a;*.aac;*.ac3;*.dts;*.mka;*.wav;*.aif;*.aiff;*.flac;*.ogg;*.opus;*.wma\x00Alle Dateien\x00*.*\x00\x00"
-	fu := syscall.StringToUTF16(filter)
+	fu := utf16.Encode([]rune(filter)) // contains NUL separators: syscall.StringToUTF16 would panic
 	buf := make([]uint16, 32768)
 	ofn := openFileNameW{
 		lpstrFilter: &fu[0], nFilterIndex: 1, lpstrFile: &buf[0], nMaxFile: uint32(len(buf)),
