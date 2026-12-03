@@ -218,7 +218,7 @@ public class CastService extends Service {
                     if (peak < 0) LogBus.log("Datei hat keine Tonspur – sende ohne Verstärkung");
                     else {
                         // normalise the loudest point to ~98 %, then extra gain for "Stark"/"Max" (peaks get soft-limited)
-                        float gain = (float) Math.min(0.98 / Math.max(peak, 0.01), 12.0) * boost;
+                        float gain = (float) Math.min(0.98 / Math.max(peak, 0.005), 40.0) * boost;
                         LogBus.log("Lautester Punkt im Original: " + Math.round(peak * 100) + " % → Verstärkung " + String.format(java.util.Locale.GERMANY, "%.1f", gain) + "×");
                         if (gain < 1.15f) LogBus.log("Ton ist schon laut – sende Original");
                         else {
