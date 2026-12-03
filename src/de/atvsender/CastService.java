@@ -450,9 +450,9 @@ public class CastService extends Service {
         DisplayMetrics dm = new DisplayMetrics();
         ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
         int longSide = quality == 2 ? 1920 : quality == 0 ? 960 : 1280;
-        int sw = dm.widthPixels, sh = dm.heightPixels;
-        double scale = Math.min(1.0, (double) longSide / Math.max(sw, sh));
-        int w = ((int) (sw * scale)) / 16 * 16, h = ((int) (sh * scale)) / 16 * 16;
+        // Always a 16:9 landscape canvas like the TV: landscape apps/videos fill the screen,
+        // portrait content is centred by Android (otherwise a single shared app stays tiny).
+        int w = longSide, h = (longSide * 9 / 16 + 15) / 16 * 16;
         int bitrate = quality == 2 ? 8_000_000 : quality == 0 ? 2_000_000 : 4_000_000;
         MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
