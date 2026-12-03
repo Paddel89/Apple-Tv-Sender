@@ -39,6 +39,8 @@ type App struct {
 	restartAt  float64
 	playOffset float64 // converted stream started this many seconds into the file
 	playTotal  float64 // converted stream: full length of the file
+	mirrorQuality int  // settings of the running mirror session (for a restart with a new volume level)
+	mirrorAudio   bool
 
 	remote     *RemoteClient
 	remoteMu   sync.Mutex
@@ -425,6 +427,7 @@ func (a *App) SetBoost(level int) error {
 	}
 	a.cfg.Boost = level
 	c, mirroring, path, offset, m := a.player, a.mirroring, a.playPath, a.playOffset, a.mirror
+	mq, ma := a.mirrorQuality, a.mirrorAudio
 	a.mu.Unlock()
 	a.cfg.Save()
 	if level == 0 {
@@ -432,7 +435,14 @@ func (a *App) SetBoost(level int) error {
 	} else {
 		a.Log(fmt.Sprintf("Ton: Stufe %d – %s", level, boostNames[level]))
 	}
-	if c == nil || mirroring || path == "" {
+	if mirroring {
+		if !ma {
+			return nil // mirroring without sound: nothing to change
+		}
+		a.Status("Ton wird angepasst – Bild kommt in ein paar Sekunden wieder")
+		return a.startMirror(mq, ma, true)
+	}
+	if c == nil || path == "" {
 		return nil
 	}
 	_, _, pos, _ := c.State()
@@ -478,7 +488,10 @@ func (a *App) stopMirrorProcess() {
 
 // ---------------- screen mirroring ----------------
 
-func (a *App) StartMirror(quality int, audio bool) error {
+func (a *App) StartMirror(quality int, audio bool) error { return a.startMirror(quality, audio, false) }
+
+// startMirror (re)starts mirroring; restart = new volume level, no "Gestoppt" message.
+func (a *App) startMirror(quality int, audio bool, restart bool) error {
 	d, ok := a.selected()
 	if !ok {
 		return errors.New("Noch kein Apple TV ausgewählt")
@@ -487,14 +500,16 @@ func (a *App) StartMirror(quality int, audio bool) error {
 	if cr == nil {
 		return errors.New("Bitte zuerst mit dem Apple TV koppeln")
 	}
-	a.StopPlayback()
+	a.stopPlayback(restart)
 	a.mu.Lock()
 	a.playGen++
 	gen := a.playGen
 	a.playName, a.mirroring = "Bildschirm wird gespiegelt", true
+	a.mirrorQuality, a.mirrorAudio = quality, audio
+	boost := a.cfg.Boost
 	a.mu.Unlock()
 	keepAwake(true)
-	go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartMirror(quality, audio, a.Log) }, false)
+	go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartMirror(quality, audio, boost, a.Log) }, false)
 	return nil
 }
 

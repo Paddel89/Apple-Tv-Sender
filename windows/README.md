@@ -20,7 +20,7 @@
 | | Funktion | Beschreibung |
 |---|---|---|
 | 🎬 | **Fast jedes Format** | MP4, **MKV**, **AVI**, MOV, FLV, VOB, MPG, M2TS, MP3, **FLAC**, M4A, WMA … Was das Apple TV nicht selbst kann, wandelt das eingebaute FFmpeg unterwegs um – bei H.264-Videos ohne Qualitätsverlust. |
-| 🔊 | **Lautstärke-Verstärkung** | Regler mit Stufe 0–8 macht leise Filme und Musik lauter, mit weichem Begrenzer gegen Übersteuern. Wirkt sofort, auch während der Wiedergabe. |
+| 🔊 | **Lautstärke-Verstärkung** | Regler mit Stufe 0–8 macht leise Filme und Musik lauter, mit weichem Begrenzer gegen Übersteuern. Wirkt sofort, auch während der Wiedergabe – und beim Spiegeln (dort ±3 dB pro Stufe, Bild und Ton bleiben synchron). |
 | ⏩ | **Spulen überall hin** | Auch in umgewandelten Dateien – das Programm startet die Übertragung bei Bedarf an der neuen Stelle neu. |
 | 🗣️ | **Deutsche Tonspur zuerst** | Bei mehreren Tonspuren (z. B. „German DL“) wird automatisch die deutsche gewählt. |
 | 🖥️ | **Bildschirm + Ton spiegeln** | z. B. YouTube im Browser, Fotos, Präsentationen – 720p oder 1080p. |
@@ -52,7 +52,7 @@
 | Video/Musik abspielen | **Datei auswählen und abspielen …** oder Pfad einfügen (auch Netzlaufwerke, z. B. `Y:\Serien\…\Folge.mkv`) |
 | Lauter machen | 🔊-Regler: 0 = Original, **5 = guter Standard**, 8 = maximal |
 | Spulen | Fortschrittsbalken ziehen |
-| Bildschirm spiegeln | **🖥️ Bildschirm + Ton spiegeln** – Hauptbildschirm, ca. 3–5 s Verzögerung |
+| Bildschirm spiegeln | **🖥️ Bildschirm + Ton spiegeln** – Hauptbildschirm, ca. 3–5 s Verzögerung. Der PC darf dabei stumm sein, der Ton kommt trotzdem am Fernseher an. |
 | Fernbedienung | Buttons oder Tastatur: Pfeile, Enter = OK, Esc = Zurück, Leertaste = Play/Pause (beim ersten Mal eigene PIN) |
 | Apps starten | **▦ Apps** → App anklicken |
 | Beenden | **Beenden** im Protokoll-Bereich – oder Browser schließen (das Programm beendet sich nach 5 Minuten ohne Wiedergabe selbst) |

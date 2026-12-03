@@ -29,8 +29,13 @@ type Mirror struct {
 
 func (m *Mirror) Playlist() string { return "/live-" + m.token + ".m3u8" }
 
-// StartMirror launches ffmpeg; quality 0 = 720p, 1 = 1080p.
-func StartMirror(quality int, withAudio bool, log func(string)) (*Mirror, error) {
+// mirrorGainDB is the volume change for a level while mirroring: level 4 "normal" = unchanged,
+// each level ±3 dB (level 8 = +12 dB). A plain gain + limiter adds only ~5 ms, so picture and sound
+// stay in sync (loudnorm as for files would delay the sound by about 3 s).
+func mirrorGainDB(level int) int { return (level - 4) * 3 }
+
+// StartMirror launches ffmpeg; quality 0 = 720p, 1 = 1080p; boost = volume level 0–8 (0 = original).
+func StartMirror(quality int, withAudio bool, boost int, log func(string)) (*Mirror, error) {
 	ff, err := ffmpegPath()
 	if err != nil {
 		return nil, err
@@ -57,6 +62,13 @@ func StartMirror(quality int, withAudio bool, log func(string)) (*Mirror, error)
 	args = append(args, "-map", "0:v")
 	if rate > 0 {
 		args = append(args, "-map", "1:a", "-c:a", "aac", "-b:a", "160k")
+		if g := mirrorGainDB(boost); boost > 0 && g != 0 {
+			af := fmt.Sprintf("volume=%ddB", g)
+			if g > 0 {
+				af += ",alimiter=limit=0.9:attack=5:release=50:level=false"
+			}
+			args = append(args, "-af", af)
+		}
 	}
 	args = append(args,
 		"-vf", fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,format=yuv420p", w, h, w, h),
@@ -78,7 +90,11 @@ func StartMirror(quality int, withAudio bool, log func(string)) (*Mirror, error)
 		os.RemoveAll(m.dir)
 		return nil, fmt.Errorf("Bildschirmaufnahme konnte nicht starten: %v", err)
 	}
-	log(fmt.Sprintf("Bildschirmaufnahme läuft (%dx%d%s)", w, h, map[bool]string{true: ", mit Ton", false: ", ohne Ton"}[rate > 0]))
+	vol := ""
+	if rate > 0 && boost > 0 {
+		vol = fmt.Sprintf(", Lautstärke Stufe %d – %s (%+d dB)", boost, boostNames[boost], mirrorGainDB(boost))
+	}
+	log(fmt.Sprintf("Bildschirmaufnahme läuft (%dx%d%s%s)", w, h, map[bool]string{true: ", mit Ton", false: ", ohne Ton"}[rate > 0], vol))
 	go func() {
 		s := bufio.NewScanner(stderr)
 		n := 0

@@ -148,7 +148,7 @@ func StartFileStream(path string, startSec float64, boost int, log func(string))
 		if boost > 0 {
 			af := fmt.Sprintf("loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000", boostTarget(boost))
 			if boost >= 7 { // loudnorm alone stops short of the top levels: extra gain + soft limiter
-				af += fmt.Sprintf(",volume=%ddB,alimiter=limit=0.9:attack=5:release=50", (boost-6)*4)
+				af += fmt.Sprintf(",volume=%ddB,alimiter=limit=0.9:attack=5:release=50:level=false", (boost-6)*4)
 			}
 			args = append(args, "-af", af)
 		}
