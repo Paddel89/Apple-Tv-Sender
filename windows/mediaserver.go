@@ -22,12 +22,14 @@ type MediaServer struct {
 	port     int
 	liveDir   string
 	liveToken string
+	liveFromStart bool
 }
 
 // SetLive serves an ffmpeg HLS directory (playlist live-<token>.m3u8, segments s<token>-N.ts).
-func (m *MediaServer) SetLive(dir, token string) {
+// fromStart marks a converted file: the Apple TV must start at the beginning, not at the live edge.
+func (m *MediaServer) SetLive(dir, token string, fromStart bool) {
 	m.mu.Lock()
-	m.liveDir, m.liveToken = dir, token
+	m.liveDir, m.liveToken, m.liveFromStart = dir, token, fromStart
 	m.mu.Unlock()
 }
 
@@ -63,7 +65,7 @@ func (m *MediaServer) SetFile(path string) string {
 
 func (m *MediaServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
-	liveDir, liveToken := m.liveDir, m.liveToken
+	liveDir, liveToken, fromStart := m.liveDir, m.liveToken, m.liveFromStart
 	m.mu.Unlock()
 	if liveDir != "" {
 		name := strings.TrimPrefix(r.URL.Path, "/")
@@ -74,6 +76,9 @@ func (m *MediaServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if strings.HasSuffix(name, ".m3u8") {
+				if fromStart && !strings.Contains(string(b), "#EXT-X-START") {
+					b = []byte(strings.Replace(string(b), "#EXTM3U\n", "#EXTM3U\n#EXT-X-START:TIME-OFFSET=0,PRECISE=YES\n", 1))
+				}
 				w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			} else {
 				w.Header().Set("Content-Type", "video/mp2t")

@@ -106,10 +106,15 @@ func (a *App) handler(uiPort int) http.Handler {
 	})
 	post("/api/pair/cancel", func(q apiReq) (any, error) { a.CancelPin(); return nil, nil })
 	post("/api/browse", func(q apiReq) (any, error) {
+		a.Log("~Dateiauswahl geöffnet")
 		p, err := openFileDialog()
 		if err != nil || p == "" {
+			if err == nil {
+				a.Log("~Dateiauswahl abgebrochen")
+			}
 			return nil, err
 		}
+		a.Log("Ausgewählt: " + p)
 		return p, a.Play(p)
 	})
 	post("/api/play", func(q apiReq) (any, error) { return nil, a.Play(q.Path) })

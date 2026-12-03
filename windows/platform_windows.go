@@ -93,7 +93,7 @@ func utf16z(s string) *uint16 {
 func openFileDialog() (string, error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	filter := "Videos und Musik\x00*.mp4;*.m4v;*.mov;*.mp3;*.m4a;*.aac;*.wav;*.aif;*.aiff;*.ts\x00Alle Dateien\x00*.*\x00\x00"
+	filter := "Videos und Musik\x00*.mp4;*.m4v;*.mov;*.mkv;*.avi;*.webm;*.wmv;*.flv;*.mpg;*.mpeg;*.m2ts;*.mts;*.ts;*.mp3;*.m4a;*.aac;*.wav;*.aif;*.aiff;*.flac;*.ogg;*.opus;*.wma\x00Alle Dateien\x00*.*\x00\x00"
 	fu := syscall.StringToUTF16(filter)
 	buf := make([]uint16, 32768)
 	ofn := openFileNameW{

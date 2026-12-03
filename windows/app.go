@@ -244,6 +244,10 @@ func (a *App) Play(path string) error {
 	a.playPath, a.playName, a.restartAt = path, filepath.Base(path), -1
 	a.mu.Unlock()
 	keepAwake(false)
+	if needsConversion(path) { // MKV, AVI … – the Apple TV cannot play these directly
+		go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartFileStream(path, a.Log) }, true)
+		return nil
+	}
 	go a.runFile(gen, d, cr, path)
 	return nil
 }
@@ -411,7 +415,7 @@ func (a *App) stopMirrorProcess() {
 	a.mirror, a.mirroring = nil, false
 	a.mu.Unlock()
 	if m != nil {
-		a.media.SetLive("", "")
+		a.media.SetLive("", "", false)
 		m.Stop()
 	}
 }
@@ -434,19 +438,23 @@ func (a *App) StartMirror(quality int, audio bool) error {
 	a.playName, a.mirroring = "Bildschirm wird gespiegelt", true
 	a.mu.Unlock()
 	keepAwake(true)
-	go a.runMirror(gen, d, cr, quality, audio)
+	go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartMirror(quality, audio, a.Log) }, false)
 	return nil
 }
 
-func (a *App) runMirror(gen int, d Device, cr *Credentials, quality int, audio bool) {
+func (a *App) runMirror(gen int, d Device, cr *Credentials, start func() (*Mirror, error), file bool) {
 	fail := func(err error) {
 		if a.current(gen) {
 			a.Status("Fehler: " + err.Error())
 			a.StopPlayback()
 		}
 	}
-	a.Status("Starte Bildschirmaufnahme …")
-	m, err := StartMirror(quality, audio, a.Log)
+	if file {
+		a.Status("Bereite Datei vor …")
+	} else {
+		a.Status("Starte Bildschirmaufnahme …")
+	}
+	m, err := start()
 	if err != nil {
 		fail(err)
 		return
@@ -459,8 +467,8 @@ func (a *App) runMirror(gen int, d Device, cr *Credentials, quality int, audio b
 	}
 	a.mirror = m
 	a.mu.Unlock()
-	a.media.SetLive(m.dir, m.token)
-	if err := m.WaitReady(15 * time.Second); err != nil {
+	a.media.SetLive(m.dir, m.token, file)
+	if err := m.WaitReady(map[bool]time.Duration{true: 60 * time.Second, false: 15 * time.Second}[file]); err != nil {
 		fail(err)
 		return
 	}
@@ -489,12 +497,16 @@ func (a *App) runMirror(gen int, d Device, cr *Credentials, quality int, audio b
 		fail(err)
 		return
 	}
-	a.Status("Gesendet – Bild erscheint in ein paar Sekunden")
+	if file {
+		a.Status("Gesendet – Wiedergabe startet gleich …")
+	} else {
+		a.Status("Gesendet – Bild erscheint in ein paar Sekunden")
+	}
 	started, kicked, resent := false, false, 0
 	t0, lastInfo := time.Now(), time.Time{}
 	for a.current(gen) {
 		time.Sleep(500 * time.Millisecond)
-		if m.Exited() {
+		if m.Exited() && !m.finishedOK() {
 			fail(m.exitError())
 			return
 		}
@@ -512,10 +524,10 @@ func (a *App) runMirror(gen int, d Device, cr *Credentials, quality int, audio b
 		}
 		if st == "playing" && !started {
 			started = true
-			a.Status("Spiegeln läuft ✓")
+			a.Status(map[bool]string{true: "Läuft auf dem Apple TV ✓", false: "Spiegeln läuft ✓"}[file])
 		}
 		if started && st == "stopped" {
-			a.Status("Apple TV hat die Wiedergabe beendet")
+			a.Status(map[bool]string{true: "Wiedergabe beendet", false: "Apple TV hat die Wiedergabe beendet"}[file])
 			a.StopPlayback()
 			return
 		}

@@ -113,6 +113,9 @@ func (m *Mirror) WaitReady(timeout time.Duration) error {
 	for time.Now().Before(until) {
 		select {
 		case <-m.exited:
+			if _, err := os.Stat(filepath.Join(m.dir, "live-"+m.token+".m3u8")); err == nil && m.finishedOK() {
+				return nil // short file, already fully converted
+			}
 			return m.exitError()
 		default:
 		}
