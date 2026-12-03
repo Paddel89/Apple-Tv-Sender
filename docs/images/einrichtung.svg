@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="330" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="600" y="50" text-anchor="middle" font-size="30" font-weight="700" fill="#0f172a">Einrichtung in 4 Schritten</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>
+  <g font-size="17" fill="#334155" text-anchor="middle">
+    <g transform="translate(40,80)">
+      <rect width="250" height="220" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+      <circle cx="125" cy="45" r="26" fill="#2563eb"/><text x="125" y="54" fill="#fff" font-size="24" font-weight="700">1</text>
+      <text x="125" y="105" font-weight="700" fill="#0f172a" font-size="19">Apple TV vorbereiten</text>
+      <text x="125" y="138">Einstellungen →</text><text x="125" y="162">AirPlay und HomeKit →</text><text x="125" y="186">„Jeder im selben Netzwerk“</text>
+    </g>
+    <g transform="translate(330,80)">
+      <rect width="250" height="220" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+      <circle cx="125" cy="45" r="26" fill="#2563eb"/><text x="125" y="54" fill="#fff" font-size="24" font-weight="700">2</text>
+      <text x="125" y="105" font-weight="700" fill="#0f172a" font-size="19">App installieren</text>
+      <text x="125" y="138">APK aufs Handy laden,</text><text x="125" y="162">Installation aus dieser</text><text x="125" y="186">Quelle erlauben</text>
+    </g>
+    <g transform="translate(620,80)">
+      <rect width="250" height="220" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+      <circle cx="125" cy="45" r="26" fill="#2563eb"/><text x="125" y="54" fill="#fff" font-size="24" font-weight="700">3</text>
+      <text x="125" y="105" font-weight="700" fill="#0f172a" font-size="19">Koppeln</text>
+      <text x="125" y="138">App sucht das Apple TV,</text><text x="125" y="162">PIN vom Fernseher</text><text x="125" y="186">eintippen – einmalig</text>
+    </g>
+    <g transform="translate(910,80)">
+      <rect width="250" height="220" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+      <circle cx="125" cy="45" r="26" fill="#16a34a"/><text x="125" y="54" fill="#fff" font-size="24" font-weight="700">4</text>
+      <text x="125" y="105" font-weight="700" fill="#0f172a" font-size="19">Loslegen</text>
+      <text x="125" y="138">Datei senden, spiegeln</text><text x="125" y="162">oder Fernbedienung –</text><text x="125" y="186">„Läuft auf dem Apple TV ✓“</text>
+    </g>
+  </g>
+  <g stroke="#94a3b8" stroke-width="3" marker-end="url(#a)"><line x1="294" y1="190" x2="324" y2="190"/><line x1="584" y1="190" x2="614" y2="190"/><line x1="874" y1="190" x2="904" y2="190"/></g>
+</svg>

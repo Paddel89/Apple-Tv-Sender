@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <g transform="translate(820,52)">
+    <rect width="110" height="200" rx="18" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+    <rect x="10" y="22" width="90" height="150" rx="6" fill="#38bdf8"/>
+    <polygon points="45,75 45,120 80,97" fill="#fff"/>
+  </g>
+  <g fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round">
+    <path d="M955 130 q14 22 0 44"/><path d="M975 116 q26 36 0 72"/><path d="M995 102 q38 50 0 100"/>
+  </g>
+  <g transform="translate(1025,90)">
+    <rect width="140" height="90" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+    <rect x="8" y="8" width="124" height="74" rx="4" fill="#38bdf8"/>
+    <polygon points="58,28 58,62 88,45" fill="#fff"/>
+    <rect x="50" y="96" width="40" height="8" rx="3" fill="#94a3b8"/>
+  </g>
+  <text x="60" y="125" font-size="60" font-weight="700" fill="#ffffff">ATV Sender</text>
+  <text x="62" y="175" font-size="26" fill="#cbd5e1">Videos, Musik und den Handy-Bildschirm</text>
+  <text x="62" y="210" font-size="26" fill="#cbd5e1">per AirPlay 2 aufs Apple TV – direkt von Android</text>
+  <g font-size="17" font-weight="600">
+    <rect x="62" y="236" width="124" height="34" rx="17" fill="#2563eb"/><text x="124" y="259" text-anchor="middle" fill="#fff">Android 10+</text>
+    <rect x="198" y="236" width="108" height="34" rx="17" fill="#2563eb"/><text x="252" y="259" text-anchor="middle" fill="#fff">tvOS 18+</text>
+    <rect x="318" y="236" width="220" height="34" rx="17" fill="#2563eb"/><text x="428" y="259" text-anchor="middle" fill="#fff">ohne Cloud · ohne Konto</text>
+  </g>
+</svg>

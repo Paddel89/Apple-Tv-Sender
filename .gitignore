@@ -4,3 +4,4 @@ keystore.p12
 *.class
 *.zip
 *.bundle
+sdk/

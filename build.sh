@@ -2,7 +2,8 @@
 # Builds build/ATV_Sender.apk without the Android SDK (framework jar + dx + apksig from Maven Central).
 set -e
 cd "$(dirname "$0")"
-SDK=${SDK:-/tmp/claude-0/-home-user/6996a27a-3687-556b-8fb9-b70c1b960d72/scratchpad/sdk}
+SDK=${SDK:-sdk}
+[ -f "$SDK/android-all.jar" ] || { echo "Fehlende Build-Jars – zuerst tools/fetch-sdk.sh ausführen"; exit 1; }
 rm -rf build/classes build/dex build/stage && mkdir -p build/classes build/dex build/stage build/tools
 javac -nowarn --release 8 -encoding UTF-8 -cp "$SDK/android-all.jar" -d build/classes $(find src -name '*.java')
 java -cp "$SDK/dx.jar" com.android.dx.command.Main --dex --min-sdk-version=26 --output=build/dex/classes.dex build/classes

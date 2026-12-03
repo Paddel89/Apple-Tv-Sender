@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="300" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="600" y="46" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">Bildschirm spiegeln – technischer Ablauf</text>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs>
+  <g font-size="15" fill="#334155" text-anchor="middle">
+    <rect x="30" y="80" width="190" height="70" rx="12" fill="#eff6ff" stroke="#93c5fd"/><text x="125" y="110" font-weight="700" fill="#0f172a">MediaProjection</text><text x="125" y="132">Bildschirm 1280×720</text>
+    <rect x="30" y="180" width="190" height="70" rx="12" fill="#eff6ff" stroke="#93c5fd"/><text x="125" y="210" font-weight="700" fill="#0f172a">Audio-Capture</text><text x="125" y="232">Medien-Ton 44,1 kHz</text>
+    <rect x="270" y="80" width="190" height="70" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="365" y="110" font-weight="700" fill="#0f172a">H.264-Encoder</text><text x="365" y="132">Hardware, 1 Keyframe/s</text>
+    <rect x="270" y="180" width="190" height="70" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="365" y="210" font-weight="700" fill="#0f172a">AAC-Encoder</text><text x="365" y="232">160 kbit/s Stereo</text>
+    <rect x="510" y="120" width="200" height="90" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="610" y="152" font-weight="700" fill="#0f172a">MPEG-TS-Muxer</text><text x="610" y="174">~1-s-Segmente</text><text x="610" y="194">eindeutige Namen</text>
+    <rect x="760" y="120" width="190" height="90" rx="12" fill="#f8fafc" stroke="#cbd5e1"/><text x="855" y="152" font-weight="700" fill="#0f172a">HLS-Server</text><text x="855" y="174">auf dem Handy</text><text x="855" y="194">live-….m3u8</text>
+    <rect x="1000" y="120" width="170" height="90" rx="12" fill="#0f172a"/><text x="1085" y="160" font-weight="700" fill="#fff">Apple TV</text><text x="1085" y="184" fill="#cbd5e1">holt &amp; spielt ab</text>
+  </g>
+  <g stroke="#2563eb" stroke-width="3" fill="none" marker-end="url(#a)">
+    <line x1="220" y1="115" x2="264" y2="115"/><line x1="220" y1="215" x2="264" y2="215"/>
+    <path d="M460 115 C490 115 480 150 504 155"/><path d="M460 215 C490 215 480 180 504 175"/>
+    <line x1="710" y1="165" x2="754" y2="165"/><line x1="950" y1="165" x2="994" y2="165"/>
+  </g>
+  <text x="600" y="282" text-anchor="middle" font-size="14" fill="#64748b">Kommt kein neues Bild (App im Hintergrund), wird das letzte Bild wiederholt, damit das Apple TV nicht leerläuft.</text>
+</svg>

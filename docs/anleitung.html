@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ATV Sender – Anleitung</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; }
+  h2 { font-size: 15pt; color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 1.5mm; margin: 8mm 0 3mm; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  img.full { width: 100%; display: block; margin: 3mm 0 4mm; break-inside: avoid; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .sub { font-size: 13pt; color: #475569; margin-top: 8mm; }
+  .cover .meta { margin-top: 30mm; color: #64748b; font-size: 10pt; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.5mm; }
+  .box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 3mm 4mm; border-radius: 2mm; margin: 3mm 0; break-inside: avoid; }
+  .warn { background: #fff7ed; border-left-color: #ea580c; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 2mm 2.5mm; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; }
+  tr { break-inside: avoid; }
+  .k { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 1.5mm; padding: 0 1.5mm; font-weight: 600; }
+  .page { break-before: page; }
+  footer { color: #94a3b8; font-size: 8.5pt; margin-top: 10mm; text-align: center; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img class="full" src="images/banner.svg" alt="ATV Sender">
+  <div class="sub">Anleitung für Einrichtung und Bedienung<br>Videos, Musik und den Bildschirm vom Android-Handy aufs Apple TV</div>
+  <div class="meta">Version 0.15 · Stand Dezember 2026</div>
+</section>
+
+<h1>Inhalt</h1>
+<ol>
+  <li>Was die App kann</li>
+  <li>Voraussetzungen</li>
+  <li>Einrichtung</li>
+  <li>Video oder Musik senden</li>
+  <li>Bildschirm und Ton spiegeln</li>
+  <li>Fernbedienung</li>
+  <li>Hilfe bei Problemen</li>
+  <li>Grenzen der App</li>
+</ol>
+
+<h2>1. Was die App kann</h2>
+<table>
+  <tr><th style="width:32%">Funktion</th><th>Beschreibung</th></tr>
+  <tr><td>🎬 Video oder Musik senden</td><td>Eine Datei vom Handy wird in voller Qualität auf dem Apple TV abgespielt – mit Pause, Weiter, Stopp und Spulen.</td></tr>
+  <tr><td>📤 „Teilen“-Menü</td><td>Aus Galerie, WhatsApp oder Dateien: <i>Teilen → Auf Apple TV abspielen</i>.</td></tr>
+  <tr><td>🔊 Ton-Verstärkung</td><td>Hebt leise Videos an (Stufe 0–8), ohne dass es übersteuert.</td></tr>
+  <tr><td>📱 Bildschirm spiegeln</td><td>Ganzer Bildschirm oder eine App, mit Ton.</td></tr>
+  <tr><td>🎮 Fernbedienung</td><td>Komplette Steuerung des Apple TV vom Handy aus.</td></tr>
+</table>
+<img class="full" src="images/so-funktionierts.svg" alt="So funktioniert's">
+
+<h2>2. Voraussetzungen</h2>
+<ul>
+  <li>Android-Handy mit <b>Android 10</b> oder neuer (eine einzelne App spiegeln: Android 14+)</li>
+  <li>Apple TV mit <b>tvOS 18</b> oder neuer</li>
+  <li>Beide Geräte im <b>selben WLAN</b> (kein Gast-WLAN)</li>
+</ul>
+
+<h2>3. Einrichtung</h2>
+<img class="full" src="images/einrichtung.svg" alt="Einrichtung in 4 Schritten">
+
+<h3>Schritt 1 – Apple TV vorbereiten</h3>
+<p>Auf dem Apple TV <span class="k">Einstellungen</span> → <span class="k">AirPlay und HomeKit</span> öffnen. AirPlay einschalten und bei <i>Zugriff erlauben</i> <b>„Jeder im selben Netzwerk“</b> wählen.</p>
+
+<h3>Schritt 2 – App installieren</h3>
+<p>Die Datei <b>ATV_Sender_v….apk</b> aufs Handy laden und antippen. Android fragt beim ersten Mal, ob Apps aus dieser Quelle installiert werden dürfen – erlauben und <i>Installieren</i> tippen.</p>
+
+<h3>Schritt 3 – Koppeln (nur einmal)</h3>
+<p>App öffnen. Sie sucht das Apple TV automatisch und zeigt es an. <span class="k">Koppeln</span> tippen – auf dem Fernseher erscheint eine <b>4-stellige PIN</b>. Diese in der App eingeben. Fertig, die Kopplung bleibt gespeichert.</p>
+<div class="box">Die <b>Fernbedienung</b> wird beim ersten Öffnen separat gekoppelt – auch dafür erscheint eine PIN auf dem Fernseher.</div>
+
+<h3>Schritt 4 – Loslegen</h3>
+<p>Wenn die App <b>„Läuft auf dem Apple TV ✓“</b> anzeigt, ist alles bereit.</p>
+
+<h2>4. Video oder Musik senden</h2>
+<ol>
+  <li><span class="k">🎬 Video oder Musik vom Handy senden</span> tippen und eine Datei wählen – oder in einer anderen App <i>Teilen → Auf Apple TV abspielen</i>.</li>
+  <li>Das Apple TV startet die Wiedergabe nach wenigen Sekunden.</li>
+  <li>Mit <span class="k">Pause</span>, <span class="k">Weiter</span>, <span class="k">Stopp</span> und dem Fortschrittsbalken steuern.</li>
+</ol>
+<h3>Ton-Regler</h3>
+<p>Der Regler <b>„Ton: Stufe …“</b> gleicht leise Aufnahmen an. Stufe 0 = Original, Stufe 5 = laut (empfohlen), Stufe 8 = maximal. Eine Änderung während der Wiedergabe wird nach kurzem Neuladen übernommen. Die eigentliche Lautstärke regelst du am Fernseher.</p>
+
+<h2>5. Bildschirm und Ton spiegeln</h2>
+<ol>
+  <li><span class="k">📱 Bildschirm + Ton spiegeln</span> tippen.</li>
+  <li>Android fragt: <b>Ganzer Bildschirm</b> oder <b>Eine App</b>. Auswählen und bestätigen.</li>
+  <li>Nach wenigen Sekunden erscheint das Bild auf dem Fernseher.</li>
+</ol>
+<div class="box"><b>Tipps:</b>
+<ul>
+  <li>„Ganzer Bildschirm“ läuft am stabilsten.</li>
+  <li>Eine Verzögerung von ein paar Sekunden ist normal.</li>
+  <li>Der Ton kommt auch an, wenn das Handy ganz leise gestellt ist.</li>
+  <li>Videos im Querformat (Handy quer halten) füllen den Fernseher am besten.</li>
+</ul></div>
+<div class="box warn"><b>Wichtig:</b> Android beendet das Spiegeln, sobald das Display ausgeht. Die App hält das Display deshalb gedimmt an. <b>Nicht die Seitentaste drücken</b> – zum Akkusparen einfach die Helligkeit herunterdrehen.</div>
+<img class="full" src="images/spiegeln-technik.svg" alt="Technischer Ablauf">
+
+<h2>6. Fernbedienung</h2>
+<table>
+  <tr><th style="width:32%">Element</th><th>Funktion</th></tr>
+  <tr><td>Touchpad</td><td>Wischen = Pfeiltasten, Tippen = OK, lange drücken = OK halten</td></tr>
+  <tr><td>Pfeiltasten</td><td>Navigation</td></tr>
+  <tr><td>Zurück</td><td>Menü / zurück</td></tr>
+  <tr><td>TV</td><td>Startbildschirm, lange drücken = Home</td></tr>
+  <tr><td>⏯</td><td>Wiedergabe / Pause</td></tr>
+  <tr><td>Apps</td><td>Liste der Apple-TV-Apps, antippen zum Starten</td></tr>
+  <tr><td>Aus / An</td><td>Apple TV (und meist auch den Fernseher) aus- bzw. einschalten</td></tr>
+</table>
+
+<h2>7. Hilfe bei Problemen</h2>
+<table>
+  <tr><th style="width:32%">Problem</th><th>Lösung</th></tr>
+  <tr><td>Apple TV wird nicht gefunden</td><td>Gleiches WLAN? AirPlay eingeschaltet? Gast-WLAN oder „AP-Isolation“ am Router verhindert, dass sich Geräte sehen.</td></tr>
+  <tr><td>Keine PIN auf dem Fernseher</td><td>Fernseher auf den Apple-TV-Eingang schalten und erneut koppeln.</td></tr>
+  <tr><td>Video lädt und startet nicht</td><td>Die App versucht es automatisch erneut. Sonst Stopp und nochmal senden.</td></tr>
+  <tr><td>Video zu leise</td><td>Ton-Regler auf Stufe 6–8 stellen.</td></tr>
+  <tr><td>Spiegeln bricht ab</td><td>Display ging aus oder die Freigabe wurde beendet – neu starten. Bei Kodi „Bildwiederholrate anpassen“ ausschalten.</td></tr>
+  <tr><td>Beim Spiegeln kein Ton</td><td>Manche Apps erlauben keine Tonaufnahme. Die Lautstärke des Handys spielt keine Rolle.</td></tr>
+  <tr><td>Bild schwarz beim Spiegeln</td><td>Die App schützt ihre Inhalte (z. B. Netflix, Disney+). Das lässt sich nicht umgehen.</td></tr>
+</table>
+<div class="box"><b>Protokoll:</b> Unten in der App steht, was gerade passiert. Mit <span class="k">Protokoll kopieren</span> lässt es sich weitergeben – damit lässt sich fast jedes Problem eingrenzen. <span class="k">Details</span> zeigt zusätzliche technische Zeilen.</div>
+
+<h2>8. Grenzen der App</h2>
+<ul>
+  <li>Die <b>Lautstärke des Fernsehers</b> lässt sich nur steuern, wenn der Fernseher sie über HDMI-CEC annimmt.</li>
+  <li><b>Display aus</b> während des Spiegelns ist durch Android nicht möglich (beim Senden einer Datei schon).</li>
+  <li>Ein <b>Mini-Player</b> erscheint beim Spiegeln so klein wie auf dem Handy.</li>
+  <li>Kopiergeschützte Inhalte können nicht gespiegelt werden.</li>
+</ul>
+
+<footer>ATV Sender · privates Projekt, nicht mit Apple verbunden · „Apple TV“ und „AirPlay“ sind Marken von Apple Inc.</footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="520" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="600" y="52" text-anchor="middle" font-size="30" font-weight="700" fill="#0f172a">So funktioniert's</text>
+  <text x="600" y="84" text-anchor="middle" font-size="18" fill="#64748b">Alles läuft im eigenen WLAN – keine Cloud, kein Konto, keine Zusatz-Hardware</text>
+  <defs><marker id="a" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#2563eb"/></marker></defs>
+  <!-- phone box -->
+  <rect x="40" y="120" width="380" height="360" rx="18" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="230" y="158" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Android-Handy</text>
+  <g font-size="17" fill="#0f172a">
+    <rect x="65" y="180" width="330" height="80" rx="12" fill="#fff" stroke="#93c5fd"/>
+    <text x="85" y="212" font-weight="700">🎬 Datei senden</text><text x="85" y="240" fill="#475569">Video/Musik, auf Wunsch lauter</text>
+    <rect x="65" y="272" width="330" height="80" rx="12" fill="#fff" stroke="#93c5fd"/>
+    <text x="85" y="304" font-weight="700">📱 Bildschirm + Ton spiegeln</text><text x="85" y="332" fill="#475569">ganzer Bildschirm oder eine App</text>
+    <rect x="65" y="364" width="330" height="80" rx="12" fill="#fff" stroke="#93c5fd"/>
+    <text x="85" y="396" font-weight="700">🎮 Fernbedienung</text><text x="85" y="424" fill="#475569">Tasten, Touchpad, Apps, Ein/Aus</text>
+  </g>
+  <!-- wifi -->
+  <rect x="490" y="230" width="220" height="140" rx="18" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="600" y="272" text-anchor="middle" font-size="22" font-weight="700" fill="#1e3a8a">WLAN</text>
+  <text x="600" y="302" text-anchor="middle" font-size="16" fill="#334155">Bonjour findet das</text>
+  <text x="600" y="324" text-anchor="middle" font-size="16" fill="#334155">Apple TV automatisch</text>
+  <text x="600" y="350" text-anchor="middle" font-size="14" fill="#64748b">verschlüsselt gekoppelt</text>
+  <line x1="420" y1="300" x2="482" y2="300" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="710" y1="300" x2="772" y2="300" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/>
+  <!-- apple tv -->
+  <rect x="780" y="120" width="380" height="360" rx="18" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="970" y="158" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Apple TV</text>
+  <rect x="850" y="190" width="240" height="150" rx="10" fill="#0f172a"/>
+  <rect x="862" y="202" width="216" height="126" rx="6" fill="#38bdf8"/>
+  <polygon points="950,235 950,295 1000,265" fill="#fff"/>
+  <rect x="940" y="350" width="60" height="10" rx="4" fill="#94a3b8"/>
+  <g font-size="16" fill="#334155" text-anchor="middle">
+    <text x="970" y="398">AirPlay 2 (Port 7000): Wiedergabe</text>
+    <text x="970" y="424">Companion (Port 49153): Fernbedienung</text>
+    <text x="970" y="450">Handy liefert den Stream per HTTP</text>
+  </g>
+</svg>
