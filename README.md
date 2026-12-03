@@ -17,10 +17,10 @@
 
 | | Für | Download | Anleitung |
 |---|---|---|---|
-| 📱 | **Android** (Handy/Tablet), v0.15 | [ATV_Sender_v0.15.apk](downloads/ATV_Sender_v0.15.apk) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
-| 💻 | **Windows** 10/11, v1.2 | [ATV-Sender.exe](downloads/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
+| 📱 | **Android** (Handy/Tablet), v0.15 | [ATV_Sender_v0.15.apk](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.15/ATV_Sender_v0.15.apk) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
+| 💻 | **Windows** 10/11, v1.2 | [ATV-Sender.exe](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/windows-v1.2/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
 
-Datei anklicken → oben rechts **„Download raw file“** (⬇️). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
+Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
 
 <p align="center"><a href="windows/README.md"><img src="docs/images/windows-banner.svg" alt="ATV Sender für Windows" width="100%"></a></p>
 
@@ -51,7 +51,7 @@ Datei anklicken → oben rechts **„Download raw file“** (⬇️). Beide Prog
 1. **Apple TV vorbereiten**
    *Einstellungen → AirPlay und HomeKit*: AirPlay einschalten, Zugriff erlauben für **„Jeder im selben Netzwerk“** (oder „Jeder“).
 2. **App installieren**
-   Die APK aufs Handy laden und öffnen. Android fragt einmalig, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
+   Die [APK](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.15/ATV_Sender_v0.15.apk) aufs Handy laden und öffnen. Android fragt einmalig, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
 3. **Koppeln (einmalig)**
    App öffnen – sie sucht das Apple TV automatisch. Auf **Koppeln** tippen, die **PIN** vom Fernseher eintippen. Die Kopplung wird gespeichert.
 4. **Loslegen**
@@ -141,7 +141,6 @@ test/                      Tests + nachgebaute Apple-TV-Gegenstellen
 tools/                     Manifest-Encoder, Signier-Werkzeug, SDK-Download
 docs/                      Anleitung (PDF) und Grafiken
 windows/                   Windows-Version (Go, eine .exe)
-downloads/                 Fertige APK und EXE zum Herunterladen
 ```
 
 ## 🔐 Datenschutz
