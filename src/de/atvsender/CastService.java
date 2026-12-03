@@ -53,6 +53,8 @@ public class CastService extends Service {
     private long baseUs;
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifiLock;
+    private volatile float boost = 1f;
+    public static final String EXTRA_BOOST = "boost";
     private MediaSession msession;
     private VolumeProvider volProvider;
     private final Object volLock = new Object();
@@ -69,6 +71,7 @@ public class CastService extends Service {
             final android.net.Uri uri = intent.getParcelableExtra(EXTRA_URI);
             final String host = intent.getStringExtra(EXTRA_HOST), cred = intent.getStringExtra(EXTRA_CRED);
             final String name = intent.getStringExtra(EXTRA_NAME);
+            boost = intent.getFloatExtra(EXTRA_BOOST, 1f);
             startForegroundNow(false, name);
             running = true; active = true;
             new Thread(new Runnable() { public void run() { runFile(host, cred, uri, name, my); } }, "file").start();
@@ -144,7 +147,6 @@ public class CastService extends Service {
     }
 
     private void startForegroundNow(boolean screen, String name) {
-        if (msession == null) startMediaSession(name);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("cast", "Senden", NotificationManager.IMPORTANCE_LOW));
         Intent stop = new Intent(this, CastService.class).setAction("stop");
@@ -203,7 +205,28 @@ public class CastService extends Service {
             wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ATVSender:file"); wake.acquire();
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
-            media = new MediaServer(getContentResolver(), uri);
+            media = null;
+            if (boost > 1.01f) {
+                final int mine = my;
+                LogBus.status("Ton wird verstärkt (" + Math.round(boost) + "×) …");
+                long t0 = System.currentTimeMillis();
+                try {
+                    Booster.Result br = Booster.boost(this, uri, boost, new Booster.Progress() {
+                        public void update(int pct) { if (pct % 10 == 0) LogBus.status("Ton wird verstärkt (" + Math.round(boost) + "×) … " + pct + " %"); }
+                        public boolean cancelled() { return !active || mine != session; }
+                    });
+                    if (br != null) {
+                        media = new MediaServer(getContentResolver(), android.net.Uri.fromFile(br.file), br.type);
+                        LogBus.log("Ton verstärkt ×" + Math.round(boost) + " (lautester Punkt vorher: " + Math.round(br.peakBefore * 100) + " %, "
+                            + (System.currentTimeMillis() - t0) / 1000 + " s)");
+                    } else LogBus.log("Datei hat keine Tonspur – sende ohne Verstärkung");
+                } catch (Exception e) {
+                    if (!active || mine != session) return;
+                    LogBus.log("Verstärken nicht möglich (" + e.getMessage() + ") – sende Original");
+                    LogBus.log("~" + android.util.Log.getStackTraceString(e));
+                }
+            }
+            if (media == null) media = new MediaServer(getContentResolver(), uri);
             LogBus.log("Datei: " + name + " (" + media.type() + ", " + (media.size() / (1024 * 1024)) + " MB)");
             int port = media.start(HLS_PORT);
             fileMode = true; title = name;

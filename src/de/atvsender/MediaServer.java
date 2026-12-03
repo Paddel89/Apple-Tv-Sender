@@ -26,9 +26,11 @@ public class MediaServer {
     public volatile int connections, fileRequests;
     private final String externalIp = null;
 
-    public MediaServer(ContentResolver cr, Uri uri) throws IOException {
+    public MediaServer(ContentResolver cr, Uri uri) throws IOException { this(cr, uri, null); }
+
+    public MediaServer(ContentResolver cr, Uri uri, String forcedType) throws IOException {
         this.cr = cr; this.uri = uri;
-        String t = cr.getType(uri);
+        String t = forcedType != null ? forcedType : cr.getType(uri);
         this.type = t != null ? t : "video/mp4";
         ParcelFileDescriptor pfd = cr.openFileDescriptor(uri, "r");
         if (pfd == null) throw new IOException("Datei kann nicht geöffnet werden");

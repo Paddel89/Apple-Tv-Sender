@@ -222,7 +222,11 @@ public class RemoteClient {
     }
 
     /** Short button press. */
+    private static final String[] NAMES = {"", "Hoch", "Runter", "Links", "Rechts", "Zurück", "OK", "TV", "Lauter", "Leiser", "Siri",
+        "Bildschirmschoner", "Aus", "An", "Play/Pause", "Kanal+", "Kanal-", "Guide", "Seite hoch", "Seite runter"};
+
     public void press(int button) throws IOException {
+        log.log("~Taste: " + (button < NAMES.length ? NAMES[button] : String.valueOf(button)));
         request("_hidC", map("_hBtS", 1, "_hidC", button));
         request("_hidC", map("_hBtS", 2, "_hidC", button));
     }

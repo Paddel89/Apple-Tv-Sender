@@ -49,7 +49,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private TextView statusView, logView, deviceView, pairView;
     private ScrollView logScroll;
     private CheckBox audioBox;
-    private RadioGroup quality;
+    private RadioGroup quality, boostGroup;
     private LinearLayout foundList, advanced;
     private EditText ipField;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -172,15 +172,20 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
         // --- send ---
         root.addView(label("Senden", 16, true));
+        root.addView(label("Ton verstärken (für leise Videos, z. B. WhatsApp):", 13, false));
+        boostGroup = new RadioGroup(this); boostGroup.setOrientation(RadioGroup.HORIZONTAL);
+        String[] bl = {"Aus", "2×", "3×", "4×"};
+        for (int i = 0; i < 4; i++) { RadioButton rb = new RadioButton(this); rb.setText(bl[i]); rb.setId(200 + i); boostGroup.addView(rb); }
+        boostGroup.check(200 + prefs.getInt("boost", 1));
+        boostGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { public void onCheckedChanged(RadioGroup g, int id) {
+            prefs.edit().putInt("boost", id - 200).apply(); } });
+        root.addView(boostGroup);
         root.addView(button("🎬  Video oder Musik vom Handy senden", new View.OnClickListener() { public void onClick(View v) { pickFile(); } }));
         root.addView(button("📱  Bildschirm + Ton spiegeln", new View.OnClickListener() { public void onClick(View v) { startCast(); } }));
         root.addView(row(
             button("⏸ Pause", new View.OnClickListener() { public void onClick(View v) { rate(0); } }),
             button("▶ Weiter", new View.OnClickListener() { public void onClick(View v) { rate(1); } }),
             button("⏹ Stopp", new View.OnClickListener() { public void onClick(View v) { stopAllCasts(); } })));
-        root.addView(row(
-            button("🔉 Leiser", new View.OnClickListener() { public void onClick(View v) { volume(-1); } }),
-            button("🔊 Lauter", new View.OnClickListener() { public void onClick(View v) { volume(1); } })));
         progressView = label("", 15, true); progressView.setVisibility(View.GONE);
         root.addView(progressView);
         seekBar = new SeekBar(this); seekBar.setVisibility(View.GONE); seekBar.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -261,7 +266,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.7\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.8\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
@@ -464,7 +469,8 @@ public class MainActivity extends Activity implements LogBus.Listener {
             LogBus.log("Achtung: " + type + " kann das Apple TV meist nicht abspielen (MP4/MOV/M4V, MP3/M4A gehen).");
         final Intent i = new Intent(this, CastService.class)
             .putExtra(CastService.EXTRA_MODE, "file").putExtra(CastService.EXTRA_URI, uri).putExtra(CastService.EXTRA_NAME, name)
-            .putExtra(CastService.EXTRA_HOST, selected.ip).putExtra(CastService.EXTRA_CRED, cred());
+            .putExtra(CastService.EXTRA_HOST, selected.ip).putExtra(CastService.EXTRA_CRED, cred())
+            .putExtra(CastService.EXTRA_BOOST, (float) (prefs.getInt("boost", 1) + (prefs.getInt("boost", 1) > 0 ? 1 : 0)));
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         // give the previous session a moment to shut down
         main.postDelayed(new Runnable() { public void run() { startForegroundService(i); } }, CastService.running ? 1200 : 0);
@@ -539,14 +545,6 @@ public class MainActivity extends Activity implements LogBus.Listener {
         return true;
     }
 
-    @Override public boolean onKeyDown(int code, android.view.KeyEvent e) {
-        if ((code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
-            && CastService.instance != null && CastService.running) {
-            CastService.instance.adjustVolume(code == android.view.KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
-            return true;
-        }
-        return super.onKeyDown(code, e);
-    }
 
     private void stopTest() {
         final AirPlayClient c = testClient; testClient = null;
