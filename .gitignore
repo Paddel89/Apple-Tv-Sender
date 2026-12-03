@@ -2,3 +2,5 @@ build/
 *.apk
 keystore.p12
 *.class
+*.zip
+*.bundle
