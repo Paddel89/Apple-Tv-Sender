@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATV Sender</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --accent: #2563eb; --accent-2: #1d4ed8; --ok: #16a34a; --warn: #ea580c; --btn: #f1f5f9; --btn-h: #e2e8f0;
+    --remote: #0f172a; --remote-btn: #1e293b; --remote-btn-h: #334155; --remote-text: #e2e8f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1120; --card: #111827; --text: #e5e7eb; --muted: #94a3b8; --line: #1f2937;
+      --btn: #1f2937; --btn-h: #273449; --remote: #020617; --remote-btn: #1e293b; --remote-btn-h: #334155; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { background: linear-gradient(120deg, #0f172a, #1e3a8a); color: #fff; padding: 18px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  header .logo { width: 34px; height: 34px; border-radius: 9px; background: #38bdf8; display: grid; place-items: center; }
+  header .logo svg { width: 18px; height: 18px; fill: #fff; margin-left: 2px; }
+  header .spacer { flex: 1; }
+  header select, header button { font: inherit; }
+  .devsel { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .devsel select { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 7px 10px; min-width: 220px; }
+  .devsel select option { color: #0f172a; }
+  .hbtn { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .hbtn:hover { background: rgba(255,255,255,.22); }
+  main { max-width: 1180px; margin: 22px auto; padding: 0 20px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card h2 { margin: 0 0 14px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .status { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+  .status .txt { flex: 1; }
+  button.b { font: inherit; border: 1px solid var(--line); background: var(--btn); color: var(--text); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+  button.b:hover { background: var(--btn-h); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent-2); }
+  button.big { width: 100%; padding: 16px; font-size: 16px; border-radius: 12px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=text] { font: inherit; flex: 1; min-width: 160px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .player { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--bg); display: none; }
+  .player .name { font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player input[type=range] { width: 100%; accent-color: var(--accent); }
+  .times { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .hint { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  /* remote */
+  .remote { background: var(--remote); color: var(--remote-text); border-color: var(--remote); }
+  .remote h2 { color: #fff; }
+  .pad { width: 230px; height: 230px; margin: 6px auto 14px; border-radius: 50%; background: var(--remote-btn); position: relative; user-select: none; }
+  .pad button { position: absolute; background: transparent; border: 0; color: #cbd5e1; font-size: 22px; cursor: pointer; width: 64px; height: 64px; border-radius: 50%; }
+  .pad button:hover { background: var(--remote-btn-h); color: #fff; }
+  .pad .up { top: 6px; left: 83px; } .pad .down { bottom: 6px; left: 83px; } .pad .left { left: 6px; top: 83px; } .pad .right { right: 6px; top: 83px; }
+  .pad .ok { top: 65px; left: 65px; width: 100px; height: 100px; background: #334155; font-size: 16px; font-weight: 700; color: #fff; }
+  .pad .ok:hover { background: #475569; }
+  .rgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rb { font: inherit; background: var(--remote-btn); color: var(--remote-text); border: 0; border-radius: 12px; padding: 12px 6px; cursor: pointer; }
+  .rb:hover { background: var(--remote-btn-h); }
+  .rb.red { background: #7f1d1d; } .rb.red:hover { background: #991b1b; }
+  .rb.green { background: #14532d; } .rb.green:hover { background: #166534; }
+  .remote .muted { color: #94a3b8; margin-top: 12px; text-align: center; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; max-height: 220px; overflow: auto; }
+  .apps button { text-align: left; }
+  /* log */
+  .log { grid-column: 1 / -1; }
+  .logbox { background: var(--bg); border-radius: 10px; padding: 10px 12px; height: 220px; overflow: auto; font: 12.5px/1.5 Consolas, ui-monospace, monospace; white-space: pre-wrap; }
+  .logbox .t { color: var(--muted); }
+  .logbox .tech { color: var(--muted); }
+  /* modal */
+  .modal { position: fixed; inset: 0; background: rgba(2,6,23,.55); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal .box { background: var(--card); border-radius: 16px; padding: 26px; width: min(420px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .modal h3 { margin: 0 0 6px; }
+  .pin { font-size: 30px; letter-spacing: 12px; text-align: center; width: 100%; padding: 12px; margin: 16px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px; display: none; max-width: 90vw; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 26px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg></div>
+  <h1>ATV Sender</h1>
+  <div class="spacer"></div>
+  <div class="devsel">
+    <select id="dev" title="Apple TV auswählen"></select>
+    <button class="hbtn" id="scan">🔎 Suchen</button>
+    <button class="hbtn" id="pair">🔗 Koppeln</button>
+    <button class="hbtn" id="manual" title="Apple TV per IP-Adresse hinzufügen">＋ IP</button>
+  </div>
+</header>
+
+<main>
+  <div class="card status"><span class="dot" id="dot"></span><span class="txt" id="status">Starte …</span></div>
+
+  <section class="card">
+    <h2>🎬 Video oder Musik senden</h2>
+    <button class="b primary big" id="browse">Datei auswählen und abspielen …</button>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="path" placeholder="… oder Dateipfad einfügen, z. B. C:\Users\Name\Videos\Film.mp4">
+      <button class="b" id="playPath">Abspielen</button>
+    </div>
+    <div class="player" id="player">
+      <div class="name" id="pname"></div>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <div class="times"><span id="ppos">0:00</span><span id="pstate"></span><span id="pdur">–:––</span></div>
+      <div class="row">
+        <button class="b" id="pause">⏸ Pause</button>
+        <button class="b" id="resume">▶ Weiter</button>
+        <button class="b" id="stop">⏹ Stopp</button>
+      </div>
+    </div>
+    <div class="hint">Das Apple TV spielt die Datei direkt ab – in voller Qualität. Gut geeignet: MP4, MOV, M4V (H.264/HEVC), MP3, M4A, AAC.
+      Der PC muss eingeschaltet bleiben, solange das Video läuft.</div>
+  </section>
+
+  <section class="card remote">
+    <h2>🎮 Fernbedienung</h2>
+    <div class="pad">
+      <button class="up" data-b="up">▲</button>
+      <button class="left" data-b="left">◀</button>
+      <button class="ok" data-b="select">OK</button>
+      <button class="right" data-b="right">▶</button>
+      <button class="down" data-b="down">▼</button>
+    </div>
+    <div class="rgrid">
+      <button class="rb" data-b="menu">↩ Zurück</button>
+      <button class="rb" data-b="home" data-holdable="1" title="Lange klicken = Home">📺 TV</button>
+      <button class="rb" data-b="playpause">⏯</button>
+      <button class="rb" id="apps">▦ Apps</button>
+      <button class="rb red" data-b="sleep">⏻ Aus</button>
+      <button class="rb green" data-b="wake">⏻ An</button>
+    </div>
+    <div class="apps" id="applist"></div>
+    <div class="muted">Tastatur: Pfeiltasten, Enter = OK, Esc = Zurück, Leertaste = Play/Pause</div>
+  </section>
+
+  <section class="card log">
+    <div class="row" style="justify-content:space-between; margin-bottom:10px">
+      <h2 style="margin:0">📋 Protokoll</h2>
+      <div class="row">
+        <label class="muted"><input type="checkbox" id="details"> Details</label>
+        <button class="b" id="copy">Protokoll kopieren</button>
+        <button class="b" id="quit" title="ATV Sender beenden">Beenden</button>
+      </div>
+    </div>
+    <div class="logbox" id="log"></div>
+  </section>
+</main>
+<footer id="foot">ATV Sender für Windows</footer>
+
+<div class="modal" id="pinModal">
+  <div class="box">
+    <h3 id="pinTitle">PIN eingeben</h3>
+    <div class="muted" id="pinText">Auf dem Fernseher steht jetzt eine 4-stellige PIN.</div>
+    <input class="pin" id="pin" inputmode="numeric" maxlength="8" autocomplete="off">
+    <div class="row" style="justify-content:flex-end">
+      <button class="b" id="pinCancel">Abbrechen</button>
+      <button class="b primary" id="pinOk">Koppeln</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = null, seeking = false, lastLogLen = -1, lastDetails = null, pinShownFor = '';
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ATV': '1' }, body: JSON.stringify(body || {}) });
+  const j = await r.json();
+  if (!j.ok) {
+    if (j.needPair) { if (confirm('Die Fernbedienung muss einmal gekoppelt werden. Jetzt koppeln?')) remotePair(); }
+    else toast(j.error || 'Fehler');
+  }
+  return j;
+}
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 5000); }
+function fmt(s) { if (s == null || s < 0) return '–:––'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+const stateNames = { loading: 'lädt …', playing: 'läuft', paused: 'pausiert', stopped: 'beendet' };
+
+async function refresh() {
+  try { state = await (await fetch('/api/state')).json(); } catch (e) { $('status').textContent = 'ATV Sender wurde beendet.'; $('dot').className = 'dot warn'; return; }
+  render();
+}
+function render() {
+  const s = state;
+  $('foot').textContent = 'ATV Sender für Windows ' + s.version;
+  // devices
+  const sel = $('dev'); const want = JSON.stringify(s.devices.map(d => d.id + d.name)) + s.selected;
+  if (sel._k !== want) {
+    sel.innerHTML = '';
+    if (!s.devices.length) sel.innerHTML = '<option value="">' + (s.scanning ? 'Suche …' : 'Kein Apple TV gefunden') + '</option>';
+    s.devices.sort((a, b) => a.name.localeCompare(b.name)).forEach(d => {
+      const o = document.createElement('option'); o.value = d.id; o.textContent = d.name + ' (' + d.ip + ')'; if (d.id === s.selected) o.selected = true; sel.appendChild(o);
+    });
+    sel._k = want;
+  }
+  $('pair').textContent = s.paired ? '🔗 Neu koppeln' : '🔗 Koppeln';
+  $('status').textContent = s.status || '';
+  $('dot').className = 'dot ' + (/✓|bereit/.test(s.status) ? 'ok' : /Fehler|Kein|nicht/.test(s.status) ? 'warn' : '');
+  // player
+  const p = s.playing;
+  $('player').style.display = p ? 'block' : 'none';
+  if (p) {
+    $('pname').textContent = '▶ ' + p.name;
+    $('ppos').textContent = fmt(p.pos); $('pdur').textContent = fmt(p.dur);
+    $('pstate').textContent = stateNames[p.state] || p.state;
+    if (!seeking) $('seek').value = p.dur > 0 && p.pos >= 0 ? Math.round(1000 * p.pos / p.dur) : 0;
+    $('seek').disabled = !(p.dur > 0);
+  }
+  // pin
+  if (s.needPin && pinShownFor !== s.needPin) {
+    pinShownFor = s.needPin;
+    $('pinTitle').textContent = s.needPin === 'remote' ? 'Fernbedienung koppeln' : 'Mit Apple TV koppeln';
+    $('pin').value = ''; $('pinModal').style.display = 'flex'; setTimeout(() => $('pin').focus(), 50);
+  } else if (!s.needPin && pinShownFor) { pinShownFor = ''; $('pinModal').style.display = 'none'; }
+  // log
+  const details = $('details').checked;
+  if (s.log.length !== lastLogLen || details !== lastDetails) {
+    const box = $('log'); const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.innerHTML = s.log.filter(l => details || !l.tech).map(l =>
+      '<div' + (l.tech ? ' class="tech"' : '') + '><span class="t">' + l.t + '</span>  ' + esc(l.msg) + '</div>').join('');
+    if (atEnd) box.scrollTop = box.scrollHeight;
+    lastLogLen = s.log.length; lastDetails = details;
+  }
+}
+function esc(t) { return t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+
+$('scan').onclick = () => api('/api/scan');
+$('dev').onchange = e => api('/api/select', { id: e.target.value }).then(refresh);
+$('pair').onclick = () => api('/api/pair/start').then(refresh);
+$('manual').onclick = () => { const ip = prompt('IP-Adresse des Apple TV (steht auf dem Apple TV unter Einstellungen → Netzwerk):'); if (ip) api('/api/manual', { ip }).then(refresh); };
+$('browse').onclick = async () => { $('browse').disabled = true; try { await api('/api/browse'); } finally { $('browse').disabled = false; refresh(); } };
+$('playPath').onclick = () => { const p = $('path').value.trim(); if (p) api('/api/play', { path: p }).then(refresh); };
+$('path').onkeydown = e => { if (e.key === 'Enter') $('playPath').click(); };
+$('pause').onclick = () => api('/api/pause');
+$('resume').onclick = () => api('/api/resume');
+$('stop').onclick = () => api('/api/stop').then(refresh);
+$('seek').oninput = () => { seeking = true; const p = state && state.playing; if (p && p.dur > 0) $('ppos').textContent = fmt(p.dur * $('seek').value / 1000); };
+$('seek').onchange = async () => { const p = state && state.playing; if (p && p.dur > 0) await api('/api/seek', { sec: p.dur * $('seek').value / 1000 }); setTimeout(() => seeking = false, 1500); };
+$('pinOk').onclick = async () => { const pin = $('pin').value.trim(); if (!pin) return; $('pinModal').style.display = 'none'; const j = await api('/api/pair/finish', { pin }); pinShownFor = ''; if (j.ok) toast('Gekoppelt ✓'); refresh(); };
+$('pin').onkeydown = e => { if (e.key === 'Enter') $('pinOk').click(); };
+$('pinCancel').onclick = () => { $('pinModal').style.display = 'none'; pinShownFor = ''; api('/api/pair/cancel'); };
+$('details').onchange = render;
+$('copy').onclick = () => {
+  const text = 'ATV Sender für Windows ' + (state ? state.version : '') + '\n' + state.log.map(l => l.t + '  ' + l.msg).join('\n');
+  navigator.clipboard.writeText(text).then(() => toast('Protokoll kopiert'), () => toast('Kopieren nicht möglich'));
+};
+$('quit').onclick = () => { if (confirm('ATV Sender beenden?')) api('/api/quit').then(() => { document.body.innerHTML = '<p style="padding:40px;font:16px Segoe UI">ATV Sender wurde beendet. Dieses Fenster kann geschlossen werden.</p>'; }); };
+
+function remotePair() { api('/api/remote/pair/start').then(refresh); }
+function press(b, hold) { return api('/api/remote/press', { button: b, hold: !!hold }); }
+document.querySelectorAll('[data-b]').forEach(el => {
+  let t = null, held = false;
+  el.addEventListener('pointerdown', () => { held = false; if (el.dataset.holdable || el.dataset.b === 'select') t = setTimeout(() => { held = true; press(el.dataset.b, true); }, 700); });
+  el.addEventListener('pointerup', () => { clearTimeout(t); if (!held) press(el.dataset.b); });
+  el.addEventListener('pointerleave', () => clearTimeout(t));
+});
+$('apps').onclick = async () => {
+  const box = $('applist');
+  if (box.childElementCount) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="muted">Lade Apps …</div>';
+  const j = await api('/api/remote/apps'); box.innerHTML = '';
+  (j.data || []).forEach(a => { const b = document.createElement('button'); b.className = 'rb'; b.textContent = a.name; b.onclick = () => api('/api/remote/launch', { id: a.id }); box.appendChild(b); });
+};
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || $('pinModal').style.display === 'flex') return;
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'select', Escape: 'menu', Backspace: 'menu', ' ': 'playpause' };
+  if (map[e.key]) { e.preventDefault(); press(map[e.key]); }
+});
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

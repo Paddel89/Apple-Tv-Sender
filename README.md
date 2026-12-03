@@ -13,6 +13,8 @@
 
 ---
 
+> 💻 **Neu: Windows-Version** – Videos und Musik vom PC aufs Apple TV + Fernbedienung, als einzelne `.exe`. → [windows/README.md](windows/README.md)
+
 ## ✨ Funktionen
 
 | | Funktion | Beschreibung |
@@ -127,6 +129,7 @@ src/de/atvsender/
 test/                      Tests + nachgebaute Apple-TV-Gegenstellen
 tools/                     Manifest-Encoder, Signier-Werkzeug, SDK-Download
 docs/                      Anleitung (PDF) und Grafiken
+windows/                   Windows-Version (Go, eine .exe)
 ```
 
 ## 🔐 Datenschutz
