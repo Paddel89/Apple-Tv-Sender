@@ -172,6 +172,9 @@ public class MainActivity extends Activity implements LogBus.Listener {
             button("⏸ Pause", new View.OnClickListener() { public void onClick(View v) { rate(0); } }),
             button("▶ Weiter", new View.OnClickListener() { public void onClick(View v) { rate(1); } }),
             button("⏹ Stopp", new View.OnClickListener() { public void onClick(View v) { stopAllCasts(); } })));
+        root.addView(row(
+            button("🔉 Leiser", new View.OnClickListener() { public void onClick(View v) { volume(-1); } }),
+            button("🔊 Lauter", new View.OnClickListener() { public void onClick(View v) { volume(1); } })));
         progressView = label("", 15, true); progressView.setVisibility(View.GONE);
         root.addView(progressView);
         seekBar = new SeekBar(this); seekBar.setVisibility(View.GONE); seekBar.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -252,7 +255,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.5\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.6\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
@@ -521,6 +524,22 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private void rate(double r) {
         CastService s = CastService.instance;
         if (s != null) s.setRate(r); else Toast.makeText(this, "Gerade läuft nichts", Toast.LENGTH_SHORT).show();
+    }
+
+    private boolean volume(int dir) {
+        CastService s = CastService.instance;
+        if (s == null || !CastService.running) { Toast.makeText(this, "Gerade läuft nichts", Toast.LENGTH_SHORT).show(); return false; }
+        s.adjustVolume(dir);
+        return true;
+    }
+
+    @Override public boolean onKeyDown(int code, android.view.KeyEvent e) {
+        if ((code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+            && CastService.instance != null && CastService.running) {
+            CastService.instance.adjustVolume(code == android.view.KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            return true;
+        }
+        return super.onKeyDown(code, e);
     }
 
     private void stopTest() {

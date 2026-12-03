@@ -424,6 +424,17 @@ public class AirPlayClient {
         command(c);
     }
 
+    /** Sets the Apple TV's AirPlay volume (0-100 %). Returns the HTTP status, -1 if no session. */
+    public int setVolume(int pct) throws IOException {
+        if (rtspUri == null) return -1;
+        double db = pct <= 0 ? -144.0 : -30.0 + 30.0 * Math.min(100, pct) / 100.0;
+        Map<String, String> h = new LinkedHashMap<>();
+        h.put("Content-Type", "text/parameters");
+        Response r = request("SET_PARAMETER", rtspUri, "RTSP/1.0", h,
+            String.format(Locale.US, "volume: %.6f\r\n", db).getBytes(StandardCharsets.UTF_8));
+        return r.code;
+    }
+
     public void stopPlayback() throws IOException {
         if (streamId != null) {
             Map<String, Object> c = new LinkedHashMap<>();

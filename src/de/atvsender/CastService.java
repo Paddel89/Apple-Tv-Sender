@@ -17,6 +17,9 @@ import android.media.AudioRecord;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
+import android.media.VolumeProvider;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.net.wifi.WifiManager;
@@ -50,6 +53,11 @@ public class CastService extends Service {
     private long baseUs;
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifiLock;
+    private MediaSession msession;
+    private VolumeProvider volProvider;
+    private final Object volLock = new Object();
+    private int volWanted = -1, volSent = -1;
+    private boolean volWorker, volWarned;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -89,7 +97,54 @@ public class CastService extends Service {
         return START_NOT_STICKY;
     }
 
+    // ---------------- volume (phone volume keys -> Apple TV) ----------------
+    public int volume() { return getSharedPreferences("atv", MODE_PRIVATE).getInt("vol", 100); }
+
+    public void adjustVolume(int steps) { setVolume(volume() + steps * 5); }
+
+    /** Sends the volume to the Apple TV; rapid key presses are coalesced to one request. */
+    public void setVolume(int pct) {
+        pct = Math.max(0, Math.min(100, pct));
+        getSharedPreferences("atv", MODE_PRIVATE).edit().putInt("vol", pct).apply();
+        if (volProvider != null) volProvider.setCurrentVolume(pct);
+        LogBus.status("Lautstärke Apple TV: " + pct + " %");
+        synchronized (volLock) {
+            volWanted = pct;
+            if (volWorker) return;
+            volWorker = true;
+        }
+        new Thread(new Runnable() { public void run() {
+            while (true) {
+                int v;
+                synchronized (volLock) {
+                    if (volWanted == volSent) { volWorker = false; return; }
+                    v = volWanted;
+                }
+                AirPlayClient c = client;
+                int code = -1;
+                try { if (c != null) code = c.setVolume(v); } catch (Exception e) { LogBus.log("Lautstärke: " + e.getMessage()); }
+                if (code != 200 && !volWarned) { volWarned = true; LogBus.log("Apple TV nimmt die Lautstärke nicht an (" + code + ") – bitte am Fernseher regeln"); }
+                synchronized (volLock) { volSent = v; }
+            }
+        } }, "volume").start();
+    }
+
+    private void startMediaSession(String name) {
+        try {
+            msession = new MediaSession(this, "ATVSender");
+            volProvider = new VolumeProvider(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, 100, volume()) {
+                @Override public void onSetVolumeTo(int v) { setVolume(v); }
+                @Override public void onAdjustVolume(int dir) { if (dir != 0) adjustVolume(dir); }
+            };
+            msession.setPlaybackToRemote(volProvider);
+            msession.setPlaybackState(new PlaybackState.Builder()
+                .setState(PlaybackState.STATE_PLAYING, 0, 1f).setActions(PlaybackState.ACTION_PLAY_PAUSE).build());
+            msession.setActive(true);
+        } catch (Exception e) { LogBus.log("~MediaSession: " + e); }
+    }
+
     private void startForegroundNow(boolean screen, String name) {
+        if (msession == null) startMediaSession(name);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("cast", "Senden", NotificationManager.IMPORTANCE_LOW));
         Intent stop = new Intent(this, CastService.class).setAction("stop");
@@ -457,6 +512,8 @@ public class CastService extends Service {
         if (hls != null) hls.stop();
         if (media != null) media.stop();
         instance = null;
+        try { if (msession != null) { msession.setActive(false); msession.release(); } } catch (Exception ignored) { }
+        msession = null; volProvider = null; volSent = -1; volWarned = false;
         if (wake != null && wake.isHeld()) wake.release();
         if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         display = null; videoEnc = null; rec = null; audioEnc = null; projection = null;
