@@ -34,7 +34,10 @@ public final class Booster {
     }
 
     /** Decodes the audio once to find its loudest sample (0..1); -1 if there is no audio track. */
-    public static double scanPeak(Context ctx, Uri uri, Progress p) throws IOException {
+    public static double scanPeak(Context ctx, Uri uri, Progress p) throws IOException { double[] r = scan(ctx, uri, p); return r == null ? -1 : r[0]; }
+
+    /** Returns {peak, loudness} (0..1) where loudness is the 95th percentile of 50 ms RMS windows; null without audio. */
+    public static double[] scan(Context ctx, Uri uri, Progress p) throws IOException {
         MediaExtractor ex = new MediaExtractor();
         ex.setDataSource(ctx, uri, null);
         int audio = -1;
@@ -42,9 +45,12 @@ public final class Booster {
             String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
             if (m != null && m.startsWith("audio/")) { audio = i; break; }
         }
-        if (audio < 0) { ex.release(); return -1; }
+        if (audio < 0) { ex.release(); return null; }
         MediaFormat af = ex.getTrackFormat(audio);
         long durUs = af.containsKey(MediaFormat.KEY_DURATION) ? af.getLong(MediaFormat.KEY_DURATION) : 0;
+        int win = Math.max(256, (int) (af.getInteger(MediaFormat.KEY_SAMPLE_RATE) * af.getInteger(MediaFormat.KEY_CHANNEL_COUNT) * 0.05));
+        List<Float> rms = new ArrayList<>();
+        double acc = 0; int cnt = 0;
         ex.selectTrack(audio);
         MediaCodec dec = MediaCodec.createDecoderByType(af.getString(MediaFormat.KEY_MIME));
         dec.configure(af, null, null, 0);
@@ -72,14 +78,21 @@ public final class Booster {
                     ByteBuffer ob = dec.getOutputBuffer(oi);
                     ob.position(bi.offset); ob.limit(bi.offset + bi.size);
                     ShortBuffer sb = ob.order(ByteOrder.nativeOrder()).asShortBuffer();
-                    for (int i = 0, ns = bi.size / 2; i < ns; i++) { int v = Math.abs((int) sb.get(i)); if (v > peak) peak = v; }
+                    for (int i = 0, ns = bi.size / 2; i < ns; i++) {
+                        int v = sb.get(i); int a = Math.abs(v); if (a > peak) peak = a;
+                        double f = v / 32768.0; acc += f * f;
+                        if (++cnt == win) { rms.add((float) Math.sqrt(acc / cnt)); acc = 0; cnt = 0; }
+                    }
                     boolean eos = (bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
                     dec.releaseOutputBuffer(oi, false);
                     if (eos) break;
                 }
             }
         } finally { try { dec.stop(); } catch (Exception ignored) { } dec.release(); ex.release(); }
-        return peak / 32768.0;
+        if (cnt > win / 4) rms.add((float) Math.sqrt(acc / cnt));
+        double loud = 0;
+        if (!rms.isEmpty()) { java.util.Collections.sort(rms); loud = rms.get(Math.min(rms.size() - 1, (int) (rms.size() * 0.95))); }
+        return new double[]{peak / 32768.0, loud};
     }
 
     public static Result boost(Context ctx, Uri uri, float gain, Progress p) throws IOException {
@@ -115,6 +128,7 @@ public final class Booster {
         byte[] chunk = new byte[0];
         int lastPct = -1;
         boolean[] encEos = {false};
+        float env = 0, rel = (float) Math.exp(-1.0 / (0.15 * rate * ch)), ceil = 0.89f;
         try {
             while (!encDone) {
                 if (p != null && p.cancelled()) throw new IOException("abgebrochen");
@@ -149,7 +163,10 @@ public final class Booster {
                         for (int i = 0; i < ns; i++) {
                             float s = sb.get(i) / 32768f;
                             peak = Math.max(peak, Math.abs(s));
-                            outPcm.putShort((short) Math.round(limit(s * gain) * 32767f));
+                            float x = s * gain, a = Math.abs(x);
+                            env = a > env ? a : env * rel;           // peak follower: instant attack, 150 ms release
+                            float y = env > ceil ? x * (ceil / env) : x; // limiter: turn down only the loud moments
+                            outPcm.putShort((short) Math.round(limit(y) * 32767f));
                         }
                         boolean eos = (bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
                         dec.releaseOutputBuffer(oi, false);
@@ -186,8 +203,9 @@ public final class Booster {
         if (encOut == null || idx.isEmpty()) { raf.close(); ex.release(); throw new IOException("Ton konnte nicht neu kodiert werden"); }
 
         // ---- pass 2: mux video (copied) + new audio, interleaved by time ----
-        File outFile = new File(ctx.getCacheDir(), "boosted.mp4");
-        outFile.delete();
+        File[] old = ctx.getCacheDir().listFiles();
+        if (old != null) for (File f : old) if (f.getName().startsWith("boosted") && f.lastModified() < System.currentTimeMillis() - 60000) f.delete();
+        File outFile = new File(ctx.getCacheDir(), "boosted-" + System.currentTimeMillis() + ".mp4");
         MediaMuxer mux = new MediaMuxer(outFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         int vOut = -1;
         MediaFormat vf = null;

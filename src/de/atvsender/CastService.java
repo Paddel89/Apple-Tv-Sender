@@ -53,7 +53,60 @@ public class CastService extends Service {
     private long baseUs;
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifiLock;
-    private volatile float boost = 1f;
+    private volatile int boostLevel = 5;
+    private volatile boolean rebuildPending;
+    private android.net.Uri scanUri; private double[] scanResult;
+
+    /** Loudness slider: 0 = original, 1..8 = target loudness (stage 5 ≈ normal music loudness). */
+    public int boostLevel() { return boostLevel; }
+
+    /** Changes the loudness while a file plays: re-processes the audio and continues at the current position. */
+    public void setBoostLevel(int level) {
+        if (level == boostLevel) return;
+        boostLevel = level;
+        if (!fileMode || client == null) return;
+        double pos = position();
+        rebuildPending = true;
+        LogBus.status(level == 0 ? "Ton: Original …" : "Ton: Stufe " + level + " – wird neu berechnet …");
+        restartAt = Math.max(0, pos - 1);
+    }
+
+    /** Applies the loudness level to the file's audio; returns null to play the original. */
+    private Booster.Result processAudio(android.net.Uri uri, final int my) {
+        int level = boostLevel;
+        if (level <= 0) return null;
+        long t0 = System.currentTimeMillis();
+        Booster.Progress prog = new Booster.Progress() {
+            public void update(int pct) { if (pct % 25 == 0) LogBus.status("Ton wird berechnet … " + pct + " %"); }
+            public boolean cancelled() { return !active || my != session; }
+        };
+        try {
+            if (scanResult == null || !uri.equals(scanUri)) {
+                LogBus.status("Messe Lautstärke …");
+                scanResult = Booster.scan(this, uri, prog); scanUri = uri;
+            }
+            if (scanResult == null) { LogBus.log("Datei hat keine Tonspur"); return null; }
+            double peak = scanResult[0], loud = scanResult[1];
+            double target = Math.pow(10, (-27 + 3 * level) / 20.0);   // stage 5 = -12 dBFS RMS
+            float gain = (float) Math.max(0.05, Math.min(200.0, target / Math.max(loud, 0.0003)));
+            LogBus.log("Ton-Stufe " + level + ": Original laut " + Math.round(loud * 100) + " % (Spitze " + Math.round(peak * 100)
+                + " %) → Verstärkung " + String.format(java.util.Locale.GERMANY, "%.1f", gain) + "×");
+            if (Math.abs(gain - 1) < 0.1) return null;
+            Booster.Result r = Booster.boost(this, uri, gain, prog);
+            if (r != null) {
+                double[] after = Booster.scan(this, android.net.Uri.fromFile(r.file), null);
+                if (after != null) LogBus.log("Nachgemessen: laut " + Math.round(after[1] * 100) + " % (vorher " + Math.round(loud * 100) + " %), Spitze "
+                    + Math.round(after[0] * 100) + " % · " + (System.currentTimeMillis() - t0) / 1000 + " s");
+            }
+            return r;
+        } catch (Exception e) {
+            if (active && my == session) {
+                LogBus.log("Ton bearbeiten nicht möglich (" + e.getMessage() + ") – spiele Original");
+                LogBus.log("~" + android.util.Log.getStackTraceString(e));
+            }
+            return null;
+        }
+    }
     private int stallRetries;
     public static final String EXTRA_BOOST = "boost";
     private MediaSession msession;
@@ -72,7 +125,7 @@ public class CastService extends Service {
             final android.net.Uri uri = intent.getParcelableExtra(EXTRA_URI);
             final String host = intent.getStringExtra(EXTRA_HOST), cred = intent.getStringExtra(EXTRA_CRED);
             final String name = intent.getStringExtra(EXTRA_NAME);
-            boost = intent.getFloatExtra(EXTRA_BOOST, 1f);
+            boostLevel = intent.getIntExtra(EXTRA_BOOST, 5);
             startForegroundNow(false, name);
             running = true; active = true;
             new Thread(new Runnable() { public void run() { runFile(host, cred, uri, name, my); } }, "file").start();
@@ -206,44 +259,9 @@ public class CastService extends Service {
             wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ATVSender:file"); wake.acquire();
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
-            media = null;
-            if (boost > 0) {
-                final int mine = my;
-                long t0 = System.currentTimeMillis();
-                try {
-                    Booster.Progress scanP = new Booster.Progress() {
-                        public void update(int pct) { if (pct % 20 == 0) LogBus.status("Messe Lautstärke … " + pct + " %"); }
-                        public boolean cancelled() { return !active || mine != session; }
-                    };
-                    double peak = Booster.scanPeak(this, uri, scanP);
-                    if (peak < 0) LogBus.log("Datei hat keine Tonspur – sende ohne Verstärkung");
-                    else {
-                        // normalise the loudest point to ~98 %, then extra gain for "Stark"/"Max" (peaks get soft-limited)
-                        float gain = (float) Math.min(0.98 / Math.max(peak, 0.005), 40.0) * boost;
-                        LogBus.log("Lautester Punkt im Original: " + Math.round(peak * 100) + " % → Verstärkung " + String.format(java.util.Locale.GERMANY, "%.1f", gain) + "×");
-                        if (gain < 1.15f) LogBus.log("Ton ist schon laut – sende Original");
-                        else {
-                            Booster.Result br = Booster.boost(this, uri, gain, new Booster.Progress() {
-                                public void update(int pct) { if (pct % 20 == 0) LogBus.status("Ton wird verstärkt … " + pct + " %"); }
-                                public boolean cancelled() { return !active || mine != session; }
-                            });
-                            if (br != null) {
-                                media = new MediaServer(getContentResolver(), android.net.Uri.fromFile(br.file), br.type);
-                                try {
-                                    double after = Booster.scanPeak(this, android.net.Uri.fromFile(br.file), null);
-                                    LogBus.log("Nachgemessen: lautester Punkt jetzt " + Math.round(after * 100) + " % (vorher " + Math.round(peak * 100) + " %)");
-                                } catch (Exception e) { LogBus.log("Nachmessen nicht möglich: " + e.getMessage()); }
-                                LogBus.log("Ton verstärkt (" + (System.currentTimeMillis() - t0) / 1000 + " s)");
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    if (!active || mine != session) return;
-                    LogBus.log("Verstärken nicht möglich (" + e.getMessage() + ") – sende Original");
-                    LogBus.log("~" + android.util.Log.getStackTraceString(e));
-                }
-            }
-            if (media == null) media = new MediaServer(getContentResolver(), uri);
+            Booster.Result br0 = processAudio(uri, my);
+            media = br0 != null ? new MediaServer(getContentResolver(), android.net.Uri.fromFile(br0.file), br0.type)
+                                : new MediaServer(getContentResolver(), uri);
             LogBus.log("Datei: " + name + " (" + media.type() + ", " + (media.size() / (1024 * 1024)) + " MB)");
             int port = media.start(HLS_PORT);
             fileMode = true; title = name;
@@ -279,6 +297,15 @@ public class CastService extends Service {
                     start = restartAt; restartAt = -1;
                     final AirPlayClient old = c;
                     try { old.stop(); } catch (Exception ignored) { }
+                    if (rebuildPending) {
+                        rebuildPending = false;
+                        try {
+                            Booster.Result r = processAudio(uri, my);
+                            if (r != null) media.swap(android.net.Uri.fromFile(r.file), r.type);
+                            else { String t = getContentResolver().getType(uri); media.swap(uri, t != null ? t : "video/mp4"); }
+                        } catch (Exception e) { LogBus.log("Ton neu berechnen fehlgeschlagen: " + e.getMessage()); }
+                        if (!active || my != session) break;
+                    }
                     Thread.sleep(500);
                     continue;
                 }

@@ -49,7 +49,9 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private TextView statusView, logView, deviceView, pairView;
     private ScrollView logScroll;
     private CheckBox audioBox;
-    private RadioGroup quality, boostGroup;
+    private RadioGroup quality;
+    private SeekBar boostBar;
+    private TextView boostLabel;
     private LinearLayout foundList, advanced;
     private EditText ipField;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -107,6 +109,11 @@ public class MainActivity extends Activity implements LogBus.Listener {
         if (selected == null) { LogBus.status("Suche Apple TV … dann geht's los"); return; }
         final Uri u = pendingShare; pendingShare = null;
         withPairing(new Runnable() { public void run() { sendFile(u); } });
+    }
+
+    private void updateBoostLabel(int p) {
+        String[] names = {"Original", "sehr leise", "leise", "etwas leiser", "normal", "laut", "lauter", "sehr laut", "maximal"};
+        boostLabel.setText("🔊 Ton: " + (p == 0 ? "Original (keine Bearbeitung)" : "Stufe " + p + " – " + names[p]));
     }
 
     private void updateProgress() {
@@ -172,14 +179,25 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
         // --- send ---
         root.addView(label("Senden", 16, true));
-        root.addView(label("Ton verstärken (für leise Videos, z. B. WhatsApp):", 13, false));
-        boostGroup = new RadioGroup(this); boostGroup.setOrientation(RadioGroup.HORIZONTAL);
-        String[] bl = {"Aus", "Auto", "Stark", "Max"};
-        for (int i = 0; i < 4; i++) { RadioButton rb = new RadioButton(this); rb.setText(bl[i]); rb.setId(200 + i); boostGroup.addView(rb); }
-        boostGroup.check(200 + prefs.getInt("boost", 1));
-        boostGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { public void onCheckedChanged(RadioGroup g, int id) {
-            prefs.edit().putInt("boost", id - 200).apply(); } });
-        root.addView(boostGroup);
+        boostLabel = label("", 14, true);
+        root.addView(boostLabel);
+        boostBar = new SeekBar(this);
+        boostBar.setMax(8);
+        boostBar.setProgress(prefs.getInt("boostLevel", 5));
+        boostBar.setPadding(dp(8), dp(4), dp(8), dp(4));
+        updateBoostLabel(boostBar.getProgress());
+        boostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int p, boolean user) { updateBoostLabel(p); }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) {
+                final int lvl = b.getProgress();
+                prefs.edit().putInt("boostLevel", lvl).apply();
+                final CastService s = CastService.instance;
+                if (s != null && CastService.running && s.isFileMode())
+                    new Thread(new Runnable() { public void run() { s.setBoostLevel(lvl); } }).start();
+            }
+        });
+        root.addView(boostBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(button("🎬  Video oder Musik vom Handy senden", new View.OnClickListener() { public void onClick(View v) { pickFile(); } }));
         root.addView(button("📱  Bildschirm + Ton spiegeln", new View.OnClickListener() { public void onClick(View v) { startCast(); } }));
         root.addView(row(
@@ -266,7 +284,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.9.3\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.10\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
@@ -470,7 +488,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
         final Intent i = new Intent(this, CastService.class)
             .putExtra(CastService.EXTRA_MODE, "file").putExtra(CastService.EXTRA_URI, uri).putExtra(CastService.EXTRA_NAME, name)
             .putExtra(CastService.EXTRA_HOST, selected.ip).putExtra(CastService.EXTRA_CRED, cred())
-            .putExtra(CastService.EXTRA_BOOST, new float[]{0f, 1f, 2f, 3.5f}[Math.max(0, Math.min(3, prefs.getInt("boost", 1)))]);
+            .putExtra(CastService.EXTRA_BOOST, prefs.getInt("boostLevel", 5));
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         // give the previous session a moment to shut down
         main.postDelayed(new Runnable() { public void run() { startForegroundService(i); } }, CastService.running ? 1200 : 0);

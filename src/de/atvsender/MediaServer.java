@@ -17,9 +17,9 @@ import java.util.Locale;
 /** Serves one local file (content:// URI) over HTTP with Range support, so the Apple TV can stream and seek. */
 public class MediaServer {
     private final ContentResolver cr;
-    private final Uri uri;
-    private final String type;
-    private final long size;
+    private volatile Uri uri;
+    private volatile String type;
+    private volatile long size;
     private ServerSocket server;
     private volatile boolean running;
     private int requests;
@@ -37,6 +37,14 @@ public class MediaServer {
         this.size = pfd.getStatSize();
         pfd.close();
         if (size <= 0) throw new IOException("Dateigröße unbekannt");
+    }
+
+    /** Serves a different file from now on (e.g. re-processed audio). */
+    public void swap(Uri u, String t) throws IOException {
+        ParcelFileDescriptor pfd = cr.openFileDescriptor(u, "r");
+        if (pfd == null) throw new IOException("Datei kann nicht geöffnet werden");
+        long sz = pfd.getStatSize(); pfd.close();
+        uri = u; type = t; size = sz;
     }
 
     public String type() { return type; }
