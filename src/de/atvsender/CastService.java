@@ -45,6 +45,24 @@ public class CastService extends Service {
 
     private MediaProjection projection;
     private VirtualDisplay display;
+    private volatile int contentW, contentH, vdW, vdH, vdDpi, shownW;
+
+    /** Shrinks the virtual display to the shared content so a small window (mini player) fills the TV picture. */
+    private synchronized void fitDisplay() {
+        VirtualDisplay d = display;
+        int cw = contentW, ch = contentH;
+        if (d == null || cw <= 0 || ch <= 0 || vdW <= 0) return;
+        int bw = Math.max(cw, (ch * 16 + 8) / 9);
+        int nw, nh;
+        if (bw >= vdW) { nw = vdW; nh = vdH; }
+        else { nw = Math.max(160, bw / 2 * 2); nh = Math.max(90, (nw * 9 / 16) / 2 * 2); }
+        if (nw == shownW) return;
+        try {
+            d.resize(nw, nh, vdDpi);
+            LogBus.log(nw < vdW ? "Kleines Fenster erkannt (" + cw + "x" + ch + ") – Bild wird vergrößert" : "~Bildgröße wieder normal");
+            shownW = nw;
+        } catch (Exception e) { LogBus.log("~Größe anpassen: " + e.getMessage()); }
+    }
     private MediaCodec videoEnc, audioEnc;
     private AudioRecord rec;
     private HlsStream hls;
@@ -149,6 +167,8 @@ public class CastService extends Service {
         if (projection == null) { LogBus.status("Bildschirmaufnahme abgelehnt"); stopSelf(); return START_NOT_STICKY; }
         projection.registerCallback(new MediaProjection.Callback() {
             @Override public void onStop() { LogBus.log("Aufnahme vom System beendet"); stopAll(); stopSelf(); }
+            // Android 14+: size of the shared app's window (e.g. shrinks when YouTube goes to the mini player).
+            public void onCapturedContentResize(int cw, int ch) { contentW = cw; contentH = ch; fitDisplay(); }
         }, null);
         running = true; active = true;
         new Thread(new Runnable() { public void run() { runCast(host, cred, wantAudio, quality, my); } }, "cast").start();
@@ -476,6 +496,8 @@ public class CastService extends Service {
         videoEnc.start();
         display = projection.createVirtualDisplay("ATVSender", w, h, dm.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, s, null, null);
+        vdW = w; vdH = h; vdDpi = dm.densityDpi; shownW = w;
+        fitDisplay();
         LogBus.log("Video: " + w + "x" + h + " @ " + (bitrate / 1000) + " kbit/s (" + videoEnc.getName() + ")");
         new Thread(new Runnable() { public void run() { drainVideo(); } }, "video").start();
     }
@@ -616,7 +638,7 @@ public class CastService extends Service {
         msession = null; volProvider = null; volSent = -1; volWarned = false;
         if (wake != null && wake.isHeld()) wake.release();
         if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
-        display = null; videoEnc = null; rec = null; audioEnc = null; projection = null;
+        display = null; contentW = 0; contentH = 0; vdW = 0; videoEnc = null; rec = null; audioEnc = null; projection = null;
         LogBus.status("Gestoppt");
     }
 

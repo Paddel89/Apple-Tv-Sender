@@ -284,7 +284,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.13\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.14\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
