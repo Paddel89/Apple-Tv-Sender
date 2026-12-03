@@ -21,7 +21,7 @@ import java.util.List;
 public final class Booster {
     public interface Progress { void update(int percent); boolean cancelled(); }
 
-    public static final class Result { public File file; public String type; public double peakBefore; }
+    public static final class Result { public File file; public String type; public double peakBefore; public float gain; }
 
     private Booster() {}
 
@@ -31,6 +31,55 @@ public final class Booster {
         if (a <= knee) return x;
         float y = knee + (1 - knee) * (float) Math.tanh((a - knee) / (1 - knee));
         return x < 0 ? -y : y;
+    }
+
+    /** Decodes the audio once to find its loudest sample (0..1); -1 if there is no audio track. */
+    public static double scanPeak(Context ctx, Uri uri, Progress p) throws IOException {
+        MediaExtractor ex = new MediaExtractor();
+        ex.setDataSource(ctx, uri, null);
+        int audio = -1;
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+            String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+            if (m != null && m.startsWith("audio/")) { audio = i; break; }
+        }
+        if (audio < 0) { ex.release(); return -1; }
+        MediaFormat af = ex.getTrackFormat(audio);
+        long durUs = af.containsKey(MediaFormat.KEY_DURATION) ? af.getLong(MediaFormat.KEY_DURATION) : 0;
+        ex.selectTrack(audio);
+        MediaCodec dec = MediaCodec.createDecoderByType(af.getString(MediaFormat.KEY_MIME));
+        dec.configure(af, null, null, 0);
+        dec.start();
+        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+        boolean inDone = false;
+        int peak = 0, lastPct = -1;
+        try {
+            while (true) {
+                if (p != null && p.cancelled()) throw new IOException("abgebrochen");
+                if (!inDone) {
+                    int ii = dec.dequeueInputBuffer(5000);
+                    if (ii >= 0) {
+                        int n = ex.readSampleData(dec.getInputBuffer(ii), 0);
+                        if (n < 0) { dec.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true; }
+                        else {
+                            long t = ex.getSampleTime();
+                            dec.queueInputBuffer(ii, 0, n, t, 0); ex.advance();
+                            if (durUs > 0 && p != null) { int pct = (int) Math.min(99, t * 100 / durUs); if (pct != lastPct) { lastPct = pct; p.update(pct); } }
+                        }
+                    }
+                }
+                int oi = dec.dequeueOutputBuffer(bi, 5000);
+                if (oi >= 0) {
+                    ByteBuffer ob = dec.getOutputBuffer(oi);
+                    ob.position(bi.offset); ob.limit(bi.offset + bi.size);
+                    ShortBuffer sb = ob.order(ByteOrder.nativeOrder()).asShortBuffer();
+                    for (int i = 0, ns = bi.size / 2; i < ns; i++) { int v = Math.abs((int) sb.get(i)); if (v > peak) peak = v; }
+                    boolean eos = (bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
+                    dec.releaseOutputBuffer(oi, false);
+                    if (eos) break;
+                }
+            }
+        } finally { try { dec.stop(); } catch (Exception ignored) { } dec.release(); ex.release(); }
+        return peak / 32768.0;
     }
 
     public static Result boost(Context ctx, Uri uri, float gain, Progress p) throws IOException {
@@ -185,7 +234,7 @@ public final class Booster {
         }
         if (p != null) p.update(100);
         Result r = new Result();
-        r.file = outFile; r.type = video >= 0 ? "video/mp4" : "audio/mp4"; r.peakBefore = peak;
+        r.file = outFile; r.type = video >= 0 ? "video/mp4" : "audio/mp4"; r.peakBefore = peak; r.gain = gain;
         return r;
     }
 

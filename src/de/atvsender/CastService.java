@@ -206,20 +206,32 @@ public class CastService extends Service {
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
             media = null;
-            if (boost > 1.01f) {
+            if (boost > 0) {
                 final int mine = my;
-                LogBus.status("Ton wird verstärkt (" + Math.round(boost) + "×) …");
                 long t0 = System.currentTimeMillis();
                 try {
-                    Booster.Result br = Booster.boost(this, uri, boost, new Booster.Progress() {
-                        public void update(int pct) { if (pct % 10 == 0) LogBus.status("Ton wird verstärkt (" + Math.round(boost) + "×) … " + pct + " %"); }
+                    Booster.Progress scanP = new Booster.Progress() {
+                        public void update(int pct) { if (pct % 20 == 0) LogBus.status("Messe Lautstärke … " + pct + " %"); }
                         public boolean cancelled() { return !active || mine != session; }
-                    });
-                    if (br != null) {
-                        media = new MediaServer(getContentResolver(), android.net.Uri.fromFile(br.file), br.type);
-                        LogBus.log("Ton verstärkt ×" + Math.round(boost) + " (lautester Punkt vorher: " + Math.round(br.peakBefore * 100) + " %, "
-                            + (System.currentTimeMillis() - t0) / 1000 + " s)");
-                    } else LogBus.log("Datei hat keine Tonspur – sende ohne Verstärkung");
+                    };
+                    double peak = Booster.scanPeak(this, uri, scanP);
+                    if (peak < 0) LogBus.log("Datei hat keine Tonspur – sende ohne Verstärkung");
+                    else {
+                        // normalise the loudest point to ~98 %, then extra gain for "Stark"/"Max" (peaks get soft-limited)
+                        float gain = (float) Math.min(0.98 / Math.max(peak, 0.01), 12.0) * boost;
+                        LogBus.log("Lautester Punkt im Original: " + Math.round(peak * 100) + " % → Verstärkung " + String.format(java.util.Locale.GERMANY, "%.1f", gain) + "×");
+                        if (gain < 1.15f) LogBus.log("Ton ist schon laut – sende Original");
+                        else {
+                            Booster.Result br = Booster.boost(this, uri, gain, new Booster.Progress() {
+                                public void update(int pct) { if (pct % 20 == 0) LogBus.status("Ton wird verstärkt … " + pct + " %"); }
+                                public boolean cancelled() { return !active || mine != session; }
+                            });
+                            if (br != null) {
+                                media = new MediaServer(getContentResolver(), android.net.Uri.fromFile(br.file), br.type);
+                                LogBus.log("Ton verstärkt (" + (System.currentTimeMillis() - t0) / 1000 + " s)");
+                            }
+                        }
+                    }
                 } catch (Exception e) {
                     if (!active || mine != session) return;
                     LogBus.log("Verstärken nicht möglich (" + e.getMessage() + ") – sende Original");

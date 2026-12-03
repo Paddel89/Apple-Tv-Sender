@@ -174,7 +174,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
         root.addView(label("Senden", 16, true));
         root.addView(label("Ton verstärken (für leise Videos, z. B. WhatsApp):", 13, false));
         boostGroup = new RadioGroup(this); boostGroup.setOrientation(RadioGroup.HORIZONTAL);
-        String[] bl = {"Aus", "2×", "3×", "4×"};
+        String[] bl = {"Aus", "Auto", "Stark", "Max"};
         for (int i = 0; i < 4; i++) { RadioButton rb = new RadioButton(this); rb.setText(bl[i]); rb.setId(200 + i); boostGroup.addView(rb); }
         boostGroup.check(200 + prefs.getInt("boost", 1));
         boostGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { public void onCheckedChanged(RadioGroup g, int id) {
@@ -266,7 +266,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.8\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.9\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
@@ -470,7 +470,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
         final Intent i = new Intent(this, CastService.class)
             .putExtra(CastService.EXTRA_MODE, "file").putExtra(CastService.EXTRA_URI, uri).putExtra(CastService.EXTRA_NAME, name)
             .putExtra(CastService.EXTRA_HOST, selected.ip).putExtra(CastService.EXTRA_CRED, cred())
-            .putExtra(CastService.EXTRA_BOOST, (float) (prefs.getInt("boost", 1) + (prefs.getInt("boost", 1) > 0 ? 1 : 0)));
+            .putExtra(CastService.EXTRA_BOOST, new float[]{0f, 1f, 2f, 3.5f}[Math.max(0, Math.min(3, prefs.getInt("boost", 1)))]);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         // give the previous session a moment to shut down
         main.postDelayed(new Runnable() { public void run() { startForegroundService(i); } }, CastService.running ? 1200 : 0);
