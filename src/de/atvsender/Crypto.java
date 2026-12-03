@@ -35,7 +35,9 @@ public final class Crypto {
     public static byte[] hkdf(String salt, String info, byte[] ikm) {
         try {
             Mac mac = Mac.getInstance("HmacSHA512");
-            mac.init(new SecretKeySpec(salt.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+            byte[] sk = salt.getBytes(StandardCharsets.UTF_8);
+            if (sk.length == 0) sk = new byte[1]; // HMAC: empty key == zero-padded key
+            mac.init(new SecretKeySpec(sk, "HmacSHA512"));
             byte[] prk = mac.doFinal(ikm);
             mac.init(new SecretKeySpec(prk, "HmacSHA512"));
             mac.update(info.getBytes(StandardCharsets.UTF_8));

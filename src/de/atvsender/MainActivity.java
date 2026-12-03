@@ -164,6 +164,12 @@ public class MainActivity extends Activity implements LogBus.Listener {
             button("Neu suchen", new View.OnClickListener() { public void onClick(View v) { startDiscovery(); } }),
             button("Koppeln", new View.OnClickListener() { public void onClick(View v) { pair(null); } })));
 
+        Button remote = button("🎮  Fernbedienung", new View.OnClickListener() { public void onClick(View v) {
+            if (needDevice()) return;
+            startActivity(new Intent(MainActivity.this, RemoteActivity.class)); } });
+        remote.setTextSize(17);
+        root.addView(remote);
+
         // --- send ---
         root.addView(label("Senden", 16, true));
         root.addView(button("🎬  Video oder Musik vom Handy senden", new View.OnClickListener() { public void onClick(View v) { pickFile(); } }));
@@ -255,7 +261,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.6\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.7\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
