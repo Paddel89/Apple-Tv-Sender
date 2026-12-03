@@ -22,6 +22,7 @@ type Config struct {
 	path     string
 	RemoteID string                 `json:"remoteId"`
 	Selected string                 `json:"selected"`
+	Boost    int                    `json:"boost"` // volume level 0–8 (0 = original sound)
 	Devices  map[string]*DeviceConf `json:"devices"`
 }
 

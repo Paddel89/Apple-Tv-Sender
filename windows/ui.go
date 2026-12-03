@@ -24,6 +24,7 @@ type apiReq struct {
 	Hold   bool    `json:"hold"`
 	Quality int    `json:"quality"`
 	Audio  bool    `json:"audio"`
+	Level  int     `json:"level"`
 }
 
 func (a *App) stateJSON() map[string]any {
@@ -37,6 +38,8 @@ func (a *App) stateJSON() map[string]any {
 	logCopy := append([]logLine(nil), a.log...)
 	status, needPin, scanning := a.status, a.needPin, a.scanning
 	player, playName, mirroring := a.player, a.playName, a.mirroring
+	converted, offset, total := a.mirror != nil && !a.mirroring, a.playOffset, a.playTotal
+	boost := a.cfg.Boost
 	a.mu.Unlock()
 	paired := sel != "" && a.cfg.Dev(sel).Cred != ""
 	remotePaired := sel != "" && a.cfg.Dev(sel).RemoteCred != ""
@@ -48,12 +51,20 @@ func (a *App) stateJSON() map[string]any {
 			if st != "" {
 				playing["state"] = st
 			}
+			if converted { // show the position in the whole file, not in the converted part
+				if pos >= 0 {
+					pos += offset
+				}
+				if total > 0 {
+					dur = total
+				}
+			}
 			playing["pos"], playing["dur"] = pos, dur
 		}
 	}
 	return map[string]any{"devices": devs, "selected": sel, "paired": paired, "remotePaired": remotePaired,
 		"status": status, "needPin": needPin, "scanning": scanning, "log": logCopy, "playing": playing,
-		"version": appVersion}
+		"version": appVersion, "boost": boost, "boostNames": boostNames}
 }
 
 func (a *App) handler(uiPort int) http.Handler {
@@ -118,6 +129,7 @@ func (a *App) handler(uiPort int) http.Handler {
 		return p, a.Play(p)
 	})
 	post("/api/play", func(q apiReq) (any, error) { return nil, a.Play(q.Path) })
+	post("/api/boost", func(q apiReq) (any, error) { return nil, a.SetBoost(q.Level) })
 	post("/api/mirror", func(q apiReq) (any, error) { return nil, a.StartMirror(q.Quality, q.Audio) })
 	post("/api/pause", func(q apiReq) (any, error) { return nil, a.Pause() })
 	post("/api/resume", func(q apiReq) (any, error) { return nil, a.Resume() })

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -32,7 +33,7 @@ func needsConversion(path string) bool {
 	if err != nil {
 		return false
 	}
-	videos, audios := probeFile(ff, path)
+	videos, audios, _ := probeFile(ff, path)
 	if len(videos) > 0 && !videoCopyable(videos[0]) {
 		return true
 	}
@@ -58,15 +59,22 @@ type probeStream struct {
 }
 
 var streamRe = regexp.MustCompile(`Stream #0:\d+(?:\[[^\]]*\])?(?:\(([a-z]{3})\))?: (Video|Audio): ([a-z0-9_]+)`)
+var durationRe = regexp.MustCompile(`Duration: (\d+):(\d+):(\d+(?:\.\d+)?)`)
 
 // probeFile lists the video and audio streams of a file using "ffmpeg -i".
-func probeFile(ff, path string) (videos, audios []probeStream) {
+func probeFile(ff, path string) (videos, audios []probeStream, duration float64) {
 	cmd := exec.Command(ff, "-hide_banner", "-i", path)
 	hideWindow(cmd)
 	out, _ := cmd.CombinedOutput() // exits with an error because no output is given
 	s := bufio.NewScanner(strings.NewReader(string(out)))
 	for s.Scan() {
 		line := s.Text()
+		if d := durationRe.FindStringSubmatch(line); d != nil && duration == 0 {
+			h, _ := strconv.Atoi(d[1])
+			mi, _ := strconv.Atoi(d[2])
+			sec, _ := strconv.ParseFloat(d[3], 64)
+			duration = float64(h*3600+mi*60) + sec
+		}
 		m := streamRe.FindStringSubmatch(line)
 		if m == nil {
 			continue
@@ -86,23 +94,34 @@ func probeFile(ff, path string) (videos, audios []probeStream) {
 	return
 }
 
-// StartFileStream converts a file the Apple TV cannot play itself into an HLS stream.
-// H.264 video is copied unchanged (fast); other video is re-encoded.
-func StartFileStream(path string, log func(string)) (*Mirror, error) {
+// Volume levels 0–8 as in the Android app (0 = original sound, untouched).
+var boostNames = []string{"Original", "sehr leise", "leise", "etwas leiser", "normal", "laut", "lauter", "sehr laut", "maximal"}
+
+// boostTarget is the loudness target (LUFS) of a level: level 4 "normal" = -20, level 8 "maximal" = -8.
+func boostTarget(level int) int { return -32 + 3*level }
+
+// StartFileStream converts a file into an HLS stream the Apple TV can play, starting at startSec.
+// H.264 video is copied unchanged (fast); other video is re-encoded. With boost > 0 the sound is
+// brought to a fixed loudness (loudnorm, with true-peak limiter so nothing distorts).
+func StartFileStream(path string, startSec float64, boost int, log func(string)) (*Mirror, error) {
 	ff, err := ffmpegPath()
 	if err != nil {
 		return nil, err
 	}
-	videos, audios := probeFile(ff, path)
+	videos, audios, total := probeFile(ff, path)
 	if len(videos) == 0 && len(audios) == 0 {
 		return nil, fmt.Errorf("Datei kann nicht gelesen werden: %s", filepath.Base(path))
 	}
-	m := &Mirror{token: fmt.Sprintf("%x", time.Now().UnixNano()&0xffffffffff), log: log, exited: make(chan struct{})}
+	m := &Mirror{token: fmt.Sprintf("%x", time.Now().UnixNano()&0xffffffffff), log: log, exited: make(chan struct{}), total: total}
 	m.dir, err = os.MkdirTemp("", "atvsender-file-")
 	if err != nil {
 		return nil, err
 	}
-	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-i", path, "-sn", "-dn"}
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostats"}
+	if startSec > 0 {
+		args = append(args, "-ss", fmt.Sprintf("%.2f", startSec))
+	}
+	args = append(args, "-i", path, "-sn", "-dn")
 	desc := []string{}
 	if len(videos) > 0 {
 		v := videos[0]
@@ -125,10 +144,18 @@ func StartFileStream(path string, log func(string)) (*Mirror, error) {
 			}
 		}
 		args = append(args, "-map", fmt.Sprintf("0:a:%d", a.index))
+		surround := strings.Contains(a.line, "5.1") || strings.Contains(a.line, "7.1")
+		if boost > 0 {
+			af := fmt.Sprintf("loudnorm=I=%d:TP=-1.5:LRA=11,aresample=48000", boostTarget(boost))
+			if boost >= 7 { // loudnorm alone stops short of the top levels: extra gain + soft limiter
+				af += fmt.Sprintf(",volume=%ddB,alimiter=limit=0.9:attack=5:release=50", (boost-6)*4)
+			}
+			args = append(args, "-af", af)
+		}
 		switch {
-		case audioCopyable(a):
+		case boost == 0 && audioCopyable(a):
 			args = append(args, "-c:a", "copy")
-		case strings.Contains(a.line, "5.1") || strings.Contains(a.line, "7.1"):
+		case surround:
 			args = append(args, "-c:a", "ac3", "-b:a", "640k", "-ac", "6")
 		default:
 			args = append(args, "-c:a", "aac", "-b:a", "192k", "-ac", "2")
@@ -138,6 +165,9 @@ func StartFileStream(path string, log func(string)) (*Mirror, error) {
 			lang = "Spur 1"
 		}
 		desc = append(desc, "Ton: "+lang+" ("+a.codec+")")
+		if boost > 0 {
+			desc = append(desc, fmt.Sprintf("Lautstärke Stufe %d – %s", boost, boostNames[boost]))
+		}
 	}
 	args = append(args,
 		"-f", "hls", "-hls_time", "6", "-hls_list_size", "0", "-hls_playlist_type", "event",
@@ -168,6 +198,22 @@ func StartFileStream(path string, log func(string)) (*Mirror, error) {
 	}()
 	go func() { m.cmd.Wait(); close(m.exited) }()
 	return m, nil
+}
+
+// converted returns how many seconds of the file are already in the playlist.
+func (m *Mirror) converted() float64 {
+	b, err := os.ReadFile(filepath.Join(m.dir, "live-"+m.token+".m3u8"))
+	if err != nil {
+		return 0
+	}
+	sum := 0.0
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(l, "#EXTINF:") {
+			v, _ := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(l, "#EXTINF:")), ","), 64)
+			sum += v
+		}
+	}
+	return sum
 }
 
 // finishedOK reports whether ffmpeg finished the whole file without error.

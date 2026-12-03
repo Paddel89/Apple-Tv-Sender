@@ -22,6 +22,7 @@ type Mirror struct {
 	audioDone chan struct{}
 	exited    chan struct{}
 	exitErr   string
+	total     float64 // converted files: full length in seconds (0 = unknown)
 	mu        sync.Mutex
 	log       func(string)
 }

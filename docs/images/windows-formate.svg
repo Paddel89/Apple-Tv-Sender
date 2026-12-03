@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="380" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="600" y="48" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a">So kommt jede Datei aufs Apple TV</text>
+  <defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="#64748b"/></marker></defs>
+  <g font-size="16" fill="#334155" text-anchor="middle">
+    <!-- source -->
+    <g transform="translate(36,110)">
+      <rect width="230" height="200" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="115" y="38" font-weight="700" font-size="19" fill="#0f172a">📁 Datei auf PC / NAS</text>
+      <text x="115" y="78">MP4 · MKV · AVI · MOV</text><text x="115" y="104">FLV · VOB · MPG · M2TS</text>
+      <text x="115" y="130">MP3 · FLAC · M4A · WMA</text><text x="115" y="156">AC3 · OGG · OPUS · WAV</text>
+    </g>
+    <!-- decision -->
+    <g transform="translate(330,150)">
+      <polygon points="110,0 220,60 110,120 0,60" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="110" y="55" font-weight="700" fill="#1e3a8a">Kann das Apple TV</text><text x="110" y="76" font-weight="700" fill="#1e3a8a">das direkt?</text>
+    </g>
+    <!-- direct -->
+    <g transform="translate(620,72)">
+      <rect width="250" height="96" rx="14" fill="#f0fdf4" stroke="#16a34a"/>
+      <text x="125" y="34" font-weight="700" fill="#14532d">Ja → direkt senden</text>
+      <text x="125" y="60">MP4/MOV mit H.264,</text><text x="125" y="82">MP3, M4A … in Originalqualität</text>
+    </g>
+    <!-- convert -->
+    <g transform="translate(620,212)">
+      <rect width="250" height="130" rx="14" fill="#fff7ed" stroke="#ea580c"/>
+      <text x="125" y="32" font-weight="700" fill="#7c2d12">Nein → FFmpeg (eingebaut)</text>
+      <text x="125" y="58">H.264-Bild: nur umgepackt</text><text x="125" y="80">x265, DivX, MPEG-2: umgewandelt</text>
+      <text x="125" y="102">DTS, FLAC, WMA → AAC/AC3</text><text x="125" y="122" font-size="14" fill="#64748b">startet nach ca. 1 Sekunde</text>
+    </g>
+    <!-- boost -->
+    <g transform="translate(905,212)">
+      <rect width="120" height="130" rx="14" fill="#faf5ff" stroke="#9333ea"/>
+      <text x="60" y="44" font-size="30">🔊</text>
+      <text x="60" y="78" font-weight="700" fill="#581c87">Lautstärke</text><text x="60" y="100">Stufe 1–8</text><text x="60" y="120" font-size="14" fill="#64748b">optional</text>
+    </g>
+    <!-- ATV -->
+    <g transform="translate(1050,140)">
+      <rect width="120" height="80" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+      <rect x="8" y="8" width="104" height="64" rx="4" fill="#38bdf8"/>
+      <polygon points="50,24 50,56 76,40" fill="#fff"/>
+      <text x="60" y="112" font-weight="700" fill="#0f172a">Apple TV</text>
+    </g>
+  </g>
+  <g stroke="#64748b" stroke-width="3" fill="none" marker-end="url(#a)">
+    <line x1="268" y1="210" x2="324" y2="210"/>
+    <polyline points="500,180 560,120 612,120"/>
+    <polyline points="500,240 560,277 612,277"/>
+    <line x1="872" y1="277" x2="899" y2="277"/>
+    <polyline points="872,120 1010,120 1046,160"/>
+    <polyline points="1027,277 1040,277 1060,226"/>
+  </g>
+  <text x="566" y="104" font-size="15" fill="#16a34a" font-weight="700">ja</text>
+  <text x="560" y="300" font-size="15" fill="#ea580c" font-weight="700">nein</text>
+</svg>

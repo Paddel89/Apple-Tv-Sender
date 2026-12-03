@@ -37,6 +37,8 @@ type App struct {
 	playPath   string
 	playGen    int
 	restartAt  float64
+	playOffset float64 // converted stream started this many seconds into the file
+	playTotal  float64 // converted stream: full length of the file
 
 	remote     *RemoteClient
 	remoteMu   sync.Mutex
@@ -224,7 +226,11 @@ func (a *App) CancelPin() {
 
 // ---------------- playback ----------------
 
-func (a *App) Play(path string) error {
+func (a *App) Play(path string) error { return a.playAt(path, 0, false) }
+
+// playAt starts a file at startSec. restart = same file again (new volume level or seek past the
+// converted part): no "Gestoppt" message.
+func (a *App) playAt(path string, startSec float64, restart bool) error {
 	path = strings.Trim(strings.TrimSpace(path), `"`)
 	if st, err := os.Stat(path); err != nil || st.IsDir() {
 		return errors.New("Datei nicht gefunden: " + path)
@@ -237,15 +243,18 @@ func (a *App) Play(path string) error {
 	if cr == nil {
 		return errors.New("Bitte zuerst mit dem Apple TV koppeln")
 	}
-	a.StopPlayback()
+	a.stopPlayback(restart)
 	a.mu.Lock()
 	a.playGen++
 	gen := a.playGen
 	a.playPath, a.playName, a.restartAt = path, filepath.Base(path), -1
+	a.playOffset, a.playTotal = startSec, 0
+	boost := a.cfg.Boost
 	a.mu.Unlock()
 	keepAwake(false)
-	if needsConversion(path) { // MKV, AVI … – the Apple TV cannot play these directly
-		go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartFileStream(path, a.Log) }, true)
+	// MKV, AVI … the Apple TV cannot play directly; with a volume level the sound is processed too.
+	if boost > 0 || startSec > 0 || needsConversion(path) {
+		go a.runMirror(gen, d, cr, func() (*Mirror, error) { return StartFileStream(path, startSec, boost, a.Log) }, true)
 		return nil
 	}
 	go a.runFile(gen, d, cr, path)
@@ -388,10 +397,57 @@ func (a *App) Pause() error  { return a.withPlayer(func(c *AirPlayClient) error 
 func (a *App) Resume() error { return a.withPlayer(func(c *AirPlayClient) error { a.Status("Läuft weiter"); return c.SetRate(1) }) }
 
 func (a *App) SeekTo(sec float64) error {
-	return a.withPlayer(func(c *AirPlayClient) error { a.Log(fmt.Sprintf("Springe zu %s", fmtTime(sec))); return c.Seek(sec) })
+	a.mu.Lock()
+	m, file, offset, path := a.mirror, !a.mirroring, a.playOffset, a.playPath
+	a.mu.Unlock()
+	target := sec
+	if m != nil && file {
+		// Converted stream: seek inside the part that is ready, otherwise restart ffmpeg there.
+		conv := m.converted()
+		if sec < offset || (sec > offset+conv-5 && !m.finishedOK()) || sec > offset+conv {
+			a.Log(fmt.Sprintf("Springe zu %s (wird vorbereitet)", fmtTime(sec)))
+			return a.playAt(path, sec, true)
+		}
+		sec -= offset
+	}
+	return a.withPlayer(func(c *AirPlayClient) error { a.Log(fmt.Sprintf("Springe zu %s", fmtTime(target))); return c.Seek(sec) })
 }
 
-func (a *App) StopPlayback() {
+// SetBoost stores the volume level; a running file restarts at the same position with the new level.
+func (a *App) SetBoost(level int) error {
+	if level < 0 || level >= len(boostNames) {
+		return errors.New("Ungültige Lautstärke-Stufe")
+	}
+	a.mu.Lock()
+	if a.cfg.Boost == level {
+		a.mu.Unlock()
+		return nil
+	}
+	a.cfg.Boost = level
+	c, mirroring, path, offset, m := a.player, a.mirroring, a.playPath, a.playOffset, a.mirror
+	a.mu.Unlock()
+	a.cfg.Save()
+	if level == 0 {
+		a.Log("Ton: Original")
+	} else {
+		a.Log(fmt.Sprintf("Ton: Stufe %d – %s", level, boostNames[level]))
+	}
+	if c == nil || mirroring || path == "" {
+		return nil
+	}
+	_, _, pos, _ := c.State()
+	if pos < 0 {
+		pos = 0
+	}
+	if m != nil {
+		pos += offset
+	}
+	return a.playAt(path, pos, true)
+}
+
+func (a *App) StopPlayback() { a.stopPlayback(false) }
+
+func (a *App) stopPlayback(quiet bool) {
 	a.mu.Lock()
 	c := a.player
 	a.player = nil
@@ -404,7 +460,7 @@ func (a *App) StopPlayback() {
 	}
 	a.stopMirrorProcess()
 	allowSleep()
-	if wasPlaying {
+	if wasPlaying && !quiet {
 		a.Status("Gestoppt")
 	}
 }
@@ -466,6 +522,9 @@ func (a *App) runMirror(gen int, d Device, cr *Credentials, start func() (*Mirro
 		return
 	}
 	a.mirror = m
+	if file {
+		a.playTotal = m.total
+	}
 	a.mu.Unlock()
 	a.media.SetLive(m.dir, m.token, file)
 	if err := m.WaitReady(map[bool]time.Duration{true: 60 * time.Second, false: 15 * time.Second}[file]); err != nil {

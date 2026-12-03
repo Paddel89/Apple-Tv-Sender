@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <!-- PC monitor -->
+  <g transform="translate(745,62)">
+    <rect width="190" height="124" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+    <rect x="10" y="10" width="170" height="104" rx="5" fill="#38bdf8"/>
+    <rect x="22" y="22" width="22" height="22" rx="2" fill="#fff" opacity=".9"/><rect x="47" y="22" width="22" height="22" rx="2" fill="#fff" opacity=".9"/>
+    <rect x="22" y="47" width="22" height="22" rx="2" fill="#fff" opacity=".9"/><rect x="47" y="47" width="22" height="22" rx="2" fill="#fff" opacity=".9"/>
+    <polygon points="105,42 105,88 143,65" fill="#fff"/>
+    <rect x="80" y="124" width="30" height="22" fill="#94a3b8"/>
+    <rect x="55" y="144" width="80" height="9" rx="4" fill="#94a3b8"/>
+  </g>
+  <g fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round">
+    <path d="M955 108 q14 22 0 44"/><path d="M975 94 q26 36 0 72"/><path d="M995 80 q38 50 0 100"/>
+  </g>
+  <g transform="translate(1025,78)">
+    <rect width="140" height="90" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+    <rect x="8" y="8" width="124" height="74" rx="4" fill="#38bdf8"/>
+    <polygon points="58,28 58,62 88,45" fill="#fff"/>
+    <rect x="50" y="96" width="40" height="8" rx="3" fill="#94a3b8"/>
+  </g>
+  <text x="60" y="118" font-size="60" font-weight="700" fill="#ffffff">ATV Sender</text>
+  <text x="402" y="118" font-size="34" font-weight="600" fill="#7dd3fc">für Windows</text>
+  <text x="62" y="168" font-size="26" fill="#cbd5e1">Filme, Serien, Musik und den PC-Bildschirm</text>
+  <text x="62" y="203" font-size="26" fill="#cbd5e1">per AirPlay 2 aufs Apple TV – eine einzige .exe</text>
+  <g font-size="17" font-weight="600">
+    <rect x="62" y="232" width="140" height="34" rx="17" fill="#2563eb"/><text x="132" y="255" text-anchor="middle" fill="#fff">Windows 10/11</text>
+    <rect x="214" y="232" width="108" height="34" rx="17" fill="#2563eb"/><text x="268" y="255" text-anchor="middle" fill="#fff">tvOS 18+</text>
+    <rect x="334" y="232" width="214" height="34" rx="17" fill="#2563eb"/><text x="441" y="255" text-anchor="middle" fill="#fff">MKV, AVI, MP4, FLAC …</text>
+    <rect x="560" y="232" width="164" height="34" rx="17" fill="#2563eb"/><text x="642" y="255" text-anchor="middle" fill="#fff">ohne Installation</text>
+  </g>
+</svg>

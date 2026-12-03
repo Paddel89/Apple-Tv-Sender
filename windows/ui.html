@@ -48,6 +48,8 @@
   .player .name { font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .player input[type=range] { width: 100%; accent-color: var(--accent); }
   .times { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .boost { margin-top: 14px; }
+  .boost input { width: 100%; }
   .mirror { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
   .mirror select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   .hint { margin-top: 14px; font-size: 13px; color: var(--muted); }
@@ -105,6 +107,10 @@
       <input type="text" id="path" placeholder="… oder Dateipfad einfügen, z. B. C:\Users\Name\Videos\Film.mp4">
       <button class="b" id="playPath">Abspielen</button>
     </div>
+    <div class="boost">
+      <div class="muted" id="boostLabel">🔊 Ton: Original</div>
+      <input type="range" id="boost" min="0" max="8" step="1" value="0" title="Lautstärke-Verstärkung">
+    </div>
     <div class="player" id="player">
       <div class="name" id="pname"></div>
       <input type="range" id="seek" min="0" max="1000" value="0">
@@ -122,7 +128,8 @@
         <label class="muted">Qualität <select id="mQuality"><option value="0">Standard (720p)</option><option value="1">Hoch (1080p)</option></select></label>
       </div>
     </div>
-    <div class="hint">Das Apple TV spielt die Datei direkt ab – in voller Qualität. Gut geeignet: MP4, MOV, M4V (H.264/HEVC), MP3, M4A, AAC.
+    <div class="hint">Fast alle Formate gehen: MP4, MKV, AVI, MOV, FLV, VOB, MPG, MP3, FLAC, M4A, WMA … Was der Apple TV nicht selbst kann, wird unterwegs automatisch umgewandelt.
+      Der 🔊-Regler macht leise Filme und Musik lauter (Stufe 0 = Originalton). Er wirkt sofort, auch während der Wiedergabe.
       Beim Spiegeln zeigt der Fernseher den Hauptbildschirm mit ein paar Sekunden Verzögerung – ideal z. B. für YouTube im Browser (Vollbild). Geschützte Inhalte (Netflix &amp; Co.) bleiben schwarz.</div>
   </section>
 
@@ -224,6 +231,9 @@ function render() {
     if (!seeking) $('seek').value = p.dur > 0 && p.pos >= 0 ? Math.round(1000 * p.pos / p.dur) : 0;
     $('seek').disabled = !(p.dur > 0);
   }
+  // volume level
+  if (!boostDragging) $('boost').value = s.boost;
+  boostText(+$('boost').value);
   // pin
   if (s.needPin && pinShownFor !== s.needPin) {
     pinShownFor = s.needPin;
@@ -248,6 +258,10 @@ $('pair').onclick = () => api('/api/pair/start').then(refresh);
 $('manual').onclick = () => { const ip = prompt('IP-Adresse des Apple TV (steht auf dem Apple TV unter Einstellungen → Netzwerk):'); if (ip) api('/api/manual', { ip }).then(refresh); };
 $('browse').onclick = async () => { $('browse').disabled = true; try { await api('/api/browse'); } finally { $('browse').disabled = false; refresh(); } };
 $('mirror').onclick = () => api('/api/mirror', { quality: +$('mQuality').value, audio: $('mAudio').checked }).then(refresh);
+let boostDragging = false;
+function boostText(v) { const n = (state && state.boostNames) || []; $('boostLabel').textContent = '🔊 Ton: ' + (v === 0 ? 'Original (keine Bearbeitung)' : 'Stufe ' + v + ' – ' + (n[v] || '')); }
+$('boost').oninput = () => { boostDragging = true; boostText(+$('boost').value); };
+$('boost').onchange = async () => { await api('/api/boost', { level: +$('boost').value }); boostDragging = false; refresh(); };
 $('playPath').onclick = () => { const p = $('path').value.trim(); if (p) api('/api/play', { path: p }).then(refresh); };
 $('path').onkeydown = e => { if (e.key === 'Enter') $('playPath').click(); };
 $('pause').onclick = () => api('/api/pause');

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ATV Sender für Windows – Anleitung</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; }
+  h2 { font-size: 15pt; color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 1.5mm; margin: 8mm 0 3mm; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  img.full { width: 100%; display: block; margin: 3mm 0 4mm; break-inside: avoid; }
+  img.shot { width: 78%; display: block; margin: 3mm auto 4mm; border-radius: 3mm; box-shadow: 0 1mm 4mm rgba(0,0,0,.25); break-inside: avoid; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .sub { font-size: 13pt; color: #475569; margin-top: 8mm; }
+  .cover .meta { margin-top: 30mm; color: #64748b; font-size: 10pt; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.5mm; }
+  .box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 3mm 4mm; border-radius: 2mm; margin: 3mm 0; break-inside: avoid; }
+  .warn { background: #fff7ed; border-left-color: #ea580c; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 2mm 2.5mm; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f1f5f9; }
+  tr { break-inside: avoid; }
+  .k { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 1.5mm; padding: 0 1.5mm; font-weight: 600; }
+  .page { break-before: page; }
+  footer { color: #94a3b8; font-size: 8.5pt; margin-top: 10mm; text-align: center; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img class="full" src="images/windows-banner.svg" alt="ATV Sender für Windows">
+  <div class="sub">Anleitung für Einrichtung und Bedienung<br>Filme, Serien, Musik und den Bildschirm vom Windows-PC aufs Apple TV</div>
+  <div class="meta">Version 1.2 · Stand Dezember 2026</div>
+</section>
+
+<h1>Inhalt</h1>
+<ol>
+  <li>Was das Programm kann</li>
+  <li>Voraussetzungen</li>
+  <li>Einrichtung</li>
+  <li>Video oder Musik senden</li>
+  <li>Lautstärke-Verstärkung</li>
+  <li>Bildschirm und Ton spiegeln</li>
+  <li>Fernbedienung</li>
+  <li>Hilfe bei Problemen</li>
+  <li>Grenzen und Datenschutz</li>
+</ol>
+
+<h2>1. Was das Programm kann</h2>
+<p>ATV Sender ist eine einzelne Datei <b>ATV-Sender.exe</b> – ohne Installation, ohne Konto, ohne Cloud. Es schickt Dateien vom PC oder von einem Netzlaufwerk (NAS) per AirPlay&nbsp;2 an ein Apple TV im selben WLAN.</p>
+<ul>
+  <li><b>Videos und Musik senden</b> – fast jedes Format: MP4, MKV, AVI, MOV, FLV, VOB, MPG, MP3, FLAC, M4A, WMA …</li>
+  <li><b>Lautstärke-Verstärkung</b> in 8 Stufen für leise Filme und Musik.</li>
+  <li><b>Bildschirm + Ton spiegeln</b> – z. B. YouTube im Browser, Fotos, Präsentationen.</li>
+  <li><b>Fernbedienung</b> für das Apple TV – mit der Maus oder der Tastatur.</li>
+  <li><b>Findet das Apple TV selbst</b> – jeder Nutzer koppelt einfach sein eigenes Gerät.</li>
+</ul>
+<img class="shot" src="images/windows-oberflaeche.png" alt="Oberfläche">
+
+<h2 class="page">2. Voraussetzungen</h2>
+<ul>
+  <li><b>Windows 10 oder 11</b> (64 Bit).</li>
+  <li><b>Apple TV</b> mit tvOS 18 oder neuer (getestet: Apple TV HD).</li>
+  <li>PC und Apple TV im <b>selben Netzwerk</b>. Der PC darf per Kabel angeschlossen sein.</li>
+  <li>Das Netzwerk ist in Windows als <b>„Privates Netzwerk“</b> eingestellt (<i>Einstellungen → Netzwerk und Internet → WLAN bzw. Ethernet → Netzwerkprofiltyp: Privat</i>).</li>
+</ul>
+
+<h2>3. Einrichtung</h2>
+<img class="full" src="images/windows-einrichtung.svg" alt="Einrichtung in 4 Schritten">
+<ol>
+  <li><b>Apple TV vorbereiten:</b> <i>Einstellungen → AirPlay und HomeKit</i> – AirPlay einschalten, Zugriff für <b>„Jeder im selben Netzwerk“</b> erlauben.</li>
+  <li><b>ATV-Sender.exe starten</b> (Doppelklick). Die Datei kann überall liegen, z. B. auf dem Desktop.
+    <ul>
+      <li><b>Windows SmartScreen</b> („Der Computer wurde durch Windows geschützt“): <i>Weitere Informationen → Trotzdem ausführen</i>. Die Meldung kommt, weil die Datei nicht kommerziell signiert ist.</li>
+      <li><b>Windows-Firewall:</b> Zugriff für <b>private Netzwerke</b> erlauben. Ohne diese Freigabe kann das Apple TV die Datei nicht abholen.</li>
+    </ul>
+  </li>
+  <li><b>Koppeln:</b> Die Oberfläche öffnet sich im Browser und sucht das Apple TV automatisch. Gerät oben auswählen, <b>Koppeln</b> klicken und die <b>PIN</b> vom Fernseher eingeben. Das ist nur einmal nötig.</li>
+  <li><b>Loslegen:</b> Datei auswählen – nach wenigen Sekunden steht dort <b>„Läuft auf dem Apple TV ✓“</b>.</li>
+</ol>
+<div class="box">Wird das Apple TV nicht gefunden, oben auf <span class="k">+ IP</span> klicken und die IP-Adresse eingeben. Sie steht am Apple TV unter <i>Einstellungen → Netzwerk</i>.</div>
+
+<h2 class="page">4. Video oder Musik senden</h2>
+<p><span class="k">Datei auswählen und abspielen …</span> öffnet den Windows-Dateidialog. Alternativ einen Pfad in das Feld darunter einfügen (z. B. <code>Y:\Serien\Folge 1.mkv</code>) und <span class="k">Abspielen</span> klicken. Netzlaufwerke funktionieren genauso wie lokale Ordner.</p>
+<p>Mit <span class="k">Pause</span>, <span class="k">Weiter</span>, <span class="k">Stopp</span> und dem Fortschrittsbalken steuerst du die Wiedergabe.</p>
+<img class="full" src="images/windows-formate.svg" alt="So kommt jede Datei aufs Apple TV">
+<h3>Welche Formate gehen?</h3>
+<table>
+  <tr><th>Datei</th><th>Was passiert</th></tr>
+  <tr><td>MP4, MOV, M4V mit H.264</td><td>Wird direkt gesendet, in Originalqualität.</td></tr>
+  <tr><td>MKV, FLV mit H.264 (die meisten Serien und Filme)</td><td>Wird nur umgepackt – Bild und Ton bleiben unverändert. Start nach ca. 1 Sekunde.</td></tr>
+  <tr><td>AVI (DivX/XviD), VOB (DVD), MPG, x265/HEVC, 10-Bit</td><td>Das Bild wird unterwegs umgewandelt. Ein aktueller PC schafft das locker in Echtzeit.</td></tr>
+  <tr><td>Ton: DTS, FLAC, WMA, OGG, OPUS</td><td>Wird nach AAC bzw. AC3 (5.1 bleibt 5.1) umgewandelt.</td></tr>
+  <tr><td>MP3, M4A, AAC, WAV</td><td>Wird direkt gesendet.</td></tr>
+</table>
+<div class="box">Haben Videos mehrere Tonspuren, wird die <b>deutsche</b> bevorzugt, sonst die erste. Untertitel werden nicht übertragen.</div>
+<p><b>Spulen bei umgepackten Dateien:</b> Innerhalb des schon vorbereiteten Teils springt das Apple TV sofort. Wird weiter nach vorne gesprungen, startet die Übertragung ab dieser Stelle neu – das dauert 1–2 Sekunden.</p>
+
+<h2>5. Lautstärke-Verstärkung</h2>
+<p>Der Regler <b>🔊 Ton</b> über dem Player macht leise Filme und Musik lauter. Das Programm bringt den Ton auf eine feste Lautheit und begrenzt Spitzen weich, damit nichts übersteuert. Das Bild bleibt dabei unverändert.</p>
+<table>
+  <tr><th>Stufe</th><th>Bedeutung</th></tr>
+  <tr><td>0</td><td>Original – keine Bearbeitung</td></tr>
+  <tr><td>1–3</td><td>sehr leise bis etwas leiser (z. B. abends)</td></tr>
+  <tr><td>4–5</td><td>normal bis laut – <b>Stufe 5 ist ein guter Standard</b> für leise Serien</td></tr>
+  <tr><td>6–8</td><td>lauter bis maximal – für sehr leise Aufnahmen</td></tr>
+</table>
+<p>Die Stufe wird gespeichert. Wird sie während der Wiedergabe geändert, läuft das Video an derselben Stelle mit dem neuen Ton weiter.</p>
+
+<h2 class="page">6. Bildschirm und Ton spiegeln</h2>
+<p><span class="k">🖥️ Bildschirm + Ton spiegeln</span> überträgt den Hauptbildschirm samt Systemton. Qualität: <b>Standard (720p)</b> oder <b>Hoch (1080p)</b>.</p>
+<ul>
+  <li>Das Bild kommt mit ca. 3–5 Sekunden Verzögerung – gut für Videos, ungeeignet für Spiele.</li>
+  <li>Geschützte Inhalte (Netflix, Disney+ im Browser) bleiben schwarz. YouTube funktioniert.</li>
+  <li>PC während des Spiegelns nicht sperren. Energiesparen verhindert das Programm automatisch.</li>
+</ul>
+
+<h2>7. Fernbedienung</h2>
+<p>Steuerkreuz, <span class="k">OK</span>, <span class="k">Zurück</span>, <span class="k">TV</span>, <span class="k">⏯</span>, <span class="k">Apps</span> (installierte Apple-TV-Apps starten) sowie <span class="k">Aus</span> / <span class="k">An</span>. Beim ersten Benutzen erscheint auf dem Fernseher eine eigene, zweite PIN.</p>
+<table>
+  <tr><th>Taste</th><th>Wirkung</th></tr>
+  <tr><td><span class="k">← ↑ → ↓</span></td><td>Navigieren</td></tr>
+  <tr><td><span class="k">Enter</span></td><td>OK</td></tr>
+  <tr><td><span class="k">Esc</span></td><td>Zurück</td></tr>
+  <tr><td><span class="k">Leertaste</span></td><td>Play / Pause</td></tr>
+</table>
+
+<h2>8. Hilfe bei Problemen</h2>
+<table>
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>Apple TV wird nicht gefunden</td><td>Gleiches Netzwerk? Netzwerk in Windows auf „Privat“? Gast-WLAN/„AP-Isolation“ am Router blockiert Geräte untereinander. Notfalls <span class="k">+ IP</span>.</td></tr>
+  <tr><td>Keine PIN auf dem Fernseher</td><td>Fernseher auf den Apple-TV-Eingang schalten, dann erneut <i>Koppeln</i>.</td></tr>
+  <tr><td>Video bleibt bei „lädt …“</td><td>Windows-Firewall: <i>ATV Sender</i> für private Netzwerke erlauben (<i>Windows-Sicherheit → Firewall → App durch Firewall zulassen</i>).</td></tr>
+  <tr><td>Video zu leise</td><td>🔊-Regler auf Stufe 5–8 stellen.</td></tr>
+  <tr><td>Datei aus dem Dialog nicht sichtbar</td><td>Unten rechts im Dialog „Alle Dateien“ wählen.</td></tr>
+  <tr><td>Sonstiges</td><td><span class="k">Protokoll kopieren</span> und weitergeben – dort steht genau, was passiert ist. Mit „Details“ werden technische Zeilen angezeigt.</td></tr>
+</table>
+
+<h2>9. Grenzen und Datenschutz</h2>
+<ul>
+  <li>Der PC muss eingeschaltet bleiben, solange ein Video läuft.</li>
+  <li>Beim Umpacken legt das Programm Zwischendateien im Temp-Ordner ab (bis zur Größe des Films). Sie werden beim Stoppen gelöscht.</li>
+  <li>Das Programm sendet nichts ins Internet. Es spricht nur im lokalen Netzwerk mit dem gekoppelten Apple TV. Kopplungen liegen unter <code>%APPDATA%\ATV Sender\config.json</code> – löschen setzt alles zurück.</li>
+  <li>Enthält FFmpeg 4.1 (GPLv3, <code>ffmpeg.org</code>) für Spiegeln und Umwandeln.</li>
+</ul>
+
+<footer>Privates Projekt · nicht mit Apple verbunden · „Apple TV“ und „AirPlay“ sind Marken von Apple Inc.</footer>
+</body>
+</html>

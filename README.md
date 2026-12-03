@@ -13,7 +13,18 @@
 
 ---
 
-> 💻 **Neu: Windows-Version** – Videos, Musik und Bildschirm-Spiegeln vom PC aufs Apple TV + Fernbedienung, als einzelne `.exe`. → [windows/README.md](windows/README.md)
+## ⬇️ Download
+
+| | Für | Download | Anleitung |
+|---|---|---|---|
+| 📱 | **Android** (Handy/Tablet) | *folgt in Kürze* ([selbst bauen](#️-selbst-bauen)) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
+| 💻 | **Windows** 10/11 | [ATV-Sender.exe](https://github.com/Paddel89/Apple-Tv-Sender/releases/latest/download/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
+
+Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
+
+<p align="center"><a href="windows/README.md"><img src="docs/images/windows-banner.svg" alt="ATV Sender für Windows" width="100%"></a></p>
+
+> 💻 **Windows-Version** – Filme, Serien und Musik vom PC oder NAS (MKV, AVI, MP4, FLAC …), Lautstärke-Verstärkung, Bildschirm spiegeln und Fernbedienung – als einzelne `.exe`. → **[Mehr zur Windows-Version](windows/README.md)**
 
 ## ✨ Funktionen
 
