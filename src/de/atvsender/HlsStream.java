@@ -17,7 +17,9 @@ public class HlsStream {
 
     private static final int PID_PMT = 0x1000, PID_VIDEO = 0x100, PID_AUDIO = 0x101;
     private static final int KEEP = 8;           // segments kept in memory
-    private static final int LIST = 4;           // segments listed in the playlist
+    private static final int LIST = 3;           // segments listed in the playlist (fewer = closer to live)
+    /** Unique per session so the Apple TV never asks for segments of an earlier session. */
+    public final String token = Long.toHexString(System.currentTimeMillis() & 0xffffffffL);
     private static final double MIN_SEG = 0.9;   // seconds before cutting at next keyframe
 
     private final boolean hasAudio;
@@ -74,10 +76,10 @@ public class HlsStream {
                 String path = p.length > 1 ? p[1] : "/";
                 int q = path.indexOf('?'); if (q >= 0) path = path.substring(0, q);
                 byte[] body = null; String type = "text/plain";
-                if (path.endsWith(".m3u8")) {
+                if (path.equals("/live-" + token + ".m3u8")) {
                     body = waitPlaylist(); type = "application/vnd.apple.mpegurl";
-                } else if (path.startsWith("/seg") && path.endsWith(".ts")) {
-                    try { body = segment(Integer.parseInt(path.substring(4, path.length() - 3))); } catch (NumberFormatException ignored) { }
+                } else if (path.startsWith("/s" + token + "-") && path.endsWith(".ts")) {
+                    try { body = segment(Integer.parseInt(path.substring(token.length() + 3, path.length() - 3))); } catch (NumberFormatException ignored) { }
                     type = "video/mp2t";
                 }
                 if (requests++ < 6 || requests % 50 == 0) log.log("Apple TV lädt " + path + (body == null ? " (nicht gefunden)" : ""));
@@ -110,19 +112,23 @@ public class HlsStream {
         }
     }
 
+    private int targetDur = 1;   // only ever grows, as HLS requires
+
     public synchronized String playlist() {
-        StringBuilder sb = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n");
+        StringBuilder sb = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:" + targetDur + "\n#EXT-X-START:TIME-OFFSET=-1.5\n");
         Segment[] all = segs.toArray(new Segment[0]);
         int from = Math.max(0, all.length - LIST);
         sb.append("#EXT-X-MEDIA-SEQUENCE:").append(all.length == 0 ? 0 : all[from].n).append('\n');
         for (int i = from; i < all.length; i++)
-            sb.append(String.format(Locale.US, "#EXTINF:%.3f,\nseg%d.ts\n", all[i].dur, all[i].n));
+            sb.append(String.format(Locale.US, "#EXTINF:%.3f,\ns%s-%d.ts\n", all[i].dur, token, all[i].n));
         return sb.toString();
     }
 
     private synchronized byte[] segment(int n) { for (Segment s : segs) if (s.n == n) return s.data; return null; }
 
     public synchronized int segmentCount() { return seq; }
+
+    public String playlistPath() { return "/live-" + token + ".m3u8"; }
 
     // ---------------- muxing ----------------
     /** pts in 90 kHz units. data = one access unit in Annex B format (incl. SPS/PPS for keyframes). */
@@ -151,6 +157,7 @@ public class HlsStream {
         Segment s = new Segment();
         s.n = seq++; s.dur = Math.max(0.1, (endPts - curStartPts) / 90000.0); s.data = cur.toByteArray();
         segs.addLast(s);
+        targetDur = Math.max(targetDur, (int) Math.round(s.dur));
         while (segs.size() > KEEP) segs.removeFirst();
         if (s.n < 3 || s.n % 30 == 0) log.log(String.format(Locale.US, "Segment %d fertig (%.2fs, %d KB)", s.n, s.dur, s.data.length / 1024));
         notifyAll();

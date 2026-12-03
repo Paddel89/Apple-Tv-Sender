@@ -240,9 +240,11 @@ public class CastService extends Service {
             long until = System.currentTimeMillis() + 10000;
             while (hls.segmentCount() < 2 && System.currentTimeMillis() < until && active) Thread.sleep(200);
             if (hls.segmentCount() == 0) LogBus.log("Warnung: noch keine Videosegmente (Bildschirm bewegt sich nicht?)");
-            String url = "http://" + myIp + ":" + port + "/live.m3u8";
+            AirPlayClient cl = client;
+            if (!active || cl == null) { LogBus.status("Übertragung wurde beendet, bevor sie starten konnte"); return; }
+            String url = "http://" + myIp + ":" + port + hls.playlistPath();
             LogBus.log("Stream-Adresse: " + url);
-            client.playUrl(url);
+            cl.playUrl(url);
             LogBus.status("Gesendet – Bild sollte in ein paar Sekunden erscheinen" + (audioOk ? "" : " (ohne Ton)"));
             monitor(false);
         } catch (Exception e) {
@@ -476,7 +478,7 @@ public class CastService extends Service {
             int idx;
             try { idx = videoEnc.dequeueOutputBuffer(bi, 100_000); } catch (Exception e) { break; }
             long now = System.currentTimeMillis();
-            if (now - lastSync > 1000) {
+            if (now - lastSync > 900) {
                 lastSync = now;
                 try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); videoEnc.setParameters(b); } catch (Exception ignored) { }
             }
