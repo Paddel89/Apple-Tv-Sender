@@ -1,0 +1,4 @@
+build/
+*.apk
+keystore.p12
+*.class

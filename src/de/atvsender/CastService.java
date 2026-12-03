@@ -1,0 +1,467 @@
+package de.atvsender;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.DisplayMetrics;
+import android.view.Surface;
+import android.view.WindowManager;
+import java.nio.ByteBuffer;
+import java.util.Map;
+
+/** Foreground service: captures screen + audio, serves them as HLS and tells the Apple TV to play it. */
+public class CastService extends Service {
+    public static final String EXTRA_CODE = "code", EXTRA_DATA = "data", EXTRA_HOST = "host", EXTRA_CRED = "cred",
+        EXTRA_AUDIO = "audio", EXTRA_QUALITY = "quality", EXTRA_MODE = "mode", EXTRA_URI = "uri", EXTRA_NAME = "name";
+    public static volatile boolean running;
+    public static volatile CastService instance;
+    private MediaServer media;
+    private volatile int session;
+    private static final int HLS_PORT = 7100;
+
+    private MediaProjection projection;
+    private VirtualDisplay display;
+    private MediaCodec videoEnc, audioEnc;
+    private AudioRecord rec;
+    private HlsStream hls;
+    private AirPlayClient client;
+    private volatile boolean active;
+    private long baseUs;
+    private PowerManager.WakeLock wake;
+    private WifiManager.WifiLock wifiLock;
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null || "stop".equals(intent.getAction())) { stopAll(); stopSelf(); return START_NOT_STICKY; }
+        instance = this;
+        final int my = ++session;
+        if ("file".equals(intent.getStringExtra(EXTRA_MODE))) {
+            final android.net.Uri uri = intent.getParcelableExtra(EXTRA_URI);
+            final String host = intent.getStringExtra(EXTRA_HOST), cred = intent.getStringExtra(EXTRA_CRED);
+            final String name = intent.getStringExtra(EXTRA_NAME);
+            startForegroundNow(false, name);
+            running = true; active = true;
+            new Thread(new Runnable() { public void run() { runFile(host, cred, uri, name, my); } }, "file").start();
+            return START_NOT_STICKY;
+        }
+        startForegroundNow(true, null);
+        final int code = intent.getIntExtra(EXTRA_CODE, 0);
+        final Intent data = intent.getParcelableExtra(EXTRA_DATA);
+        final String host = intent.getStringExtra(EXTRA_HOST);
+        final String cred = intent.getStringExtra(EXTRA_CRED);
+        final boolean wantAudio = intent.getBooleanExtra(EXTRA_AUDIO, true);
+        final int quality = intent.getIntExtra(EXTRA_QUALITY, 1);
+        MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        try {
+            projection = mpm.getMediaProjection(code, data);
+        } catch (Exception e) {
+            LogBus.log("Bildschirmaufnahme nicht möglich: " + e);
+            stopSelf(); return START_NOT_STICKY;
+        }
+        if (projection == null) { LogBus.status("Bildschirmaufnahme abgelehnt"); stopSelf(); return START_NOT_STICKY; }
+        projection.registerCallback(new MediaProjection.Callback() {
+            @Override public void onStop() { LogBus.log("Aufnahme vom System beendet"); stopAll(); stopSelf(); }
+        }, null);
+        running = true; active = true;
+        new Thread(new Runnable() { public void run() { runCast(host, cred, wantAudio, quality, my); } }, "cast").start();
+        return START_NOT_STICKY;
+    }
+
+    private void startForegroundNow(boolean screen, String name) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("cast", "Senden", NotificationManager.IMPORTANCE_LOW));
+        Intent stop = new Intent(this, CastService.class).setAction("stop");
+        PendingIntent pi = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(this, "cast")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("Sende an Apple TV")
+            .setContentText(screen ? "Bildschirm und Ton werden gesendet" : (name != null ? name : "Datei wird gesendet"))
+            .setContentIntent(open)
+            .addAction(new Notification.Action.Builder(null, "Stopp", pi).build())
+            .setOngoing(true).build();
+        startForeground(1, n, screen ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+    }
+
+    private void runCast(String host, String cred, boolean wantAudio, int quality, int my) {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ATVSender:cast"); wake.acquire();
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
+
+            LogBus.status("Verbinde mit Apple TV " + host);
+            client = new AirPlayClient(host, 7000, LogBus.CLIENT);
+            client.connect();
+            client.verify(AirPlayClient.Credentials.parse(cred));
+            String myIp = client.localIp();
+
+            baseUs = System.nanoTime() / 1000;
+            boolean audioOk = wantAudio && setupAudio();
+            hls = new HlsStream(audioOk, LogBus.HLS);
+            int port;
+            try { port = hls.start(HLS_PORT); } catch (Exception e) { port = hls.start(0); }
+            setupVideo(quality);
+            if (audioOk) startAudioThreads();
+            LogBus.status("Stream läuft lokal, warte auf erste Segmente …");
+            long until = System.currentTimeMillis() + 10000;
+            while (hls.segmentCount() < 2 && System.currentTimeMillis() < until && active) Thread.sleep(200);
+            if (hls.segmentCount() == 0) LogBus.log("Warnung: noch keine Videosegmente (Bildschirm bewegt sich nicht?)");
+            String url = "http://" + myIp + ":" + port + "/live.m3u8";
+            LogBus.log("Stream-Adresse: " + url);
+            client.playUrl(url);
+            LogBus.status("Gesendet – Bild sollte in ein paar Sekunden erscheinen" + (audioOk ? "" : " (ohne Ton)"));
+            monitor(false);
+        } catch (Exception e) {
+            LogBus.status("Fehler: " + e.getMessage());
+            LogBus.log(android.util.Log.getStackTraceString(e));
+        } finally {
+            if (my == session) { stopAll(); stopSelf(); }
+        }
+    }
+
+    private void runFile(String host, String cred, android.net.Uri uri, String name, int my) {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ATVSender:file"); wake.acquire();
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
+            media = new MediaServer(getContentResolver(), uri);
+            LogBus.log("Datei: " + name + " (" + media.type() + ", " + (media.size() / (1024 * 1024)) + " MB)");
+            int port = media.start(HLS_PORT);
+            fileMode = true; title = name;
+            double start = 0; boolean first = true;
+            while (active) {
+                LogBus.status(first ? "Verbinde mit Apple TV …" : "Springe zu " + fmtSec(start) + " …");
+                AirPlayClient c = new AirPlayClient(host, 7000, LogBus.CLIENT);
+                client = c;
+                c.connect();
+                c.verify(AirPlayClient.Credentials.parse(cred));
+                String myIp = c.localIp();
+                String ext = media.type().startsWith("audio") ? (media.type().contains("mpeg") ? ".mp3" : ".m4a") : (media.type().contains("quicktime") ? ".mov" : ".mp4");
+                String url = "http://" + myIp + ":" + port + "/media" + ext;
+                if (first) { selfTest(myIp, port); LogBus.log("Datei-Adresse: " + url); }
+                int before = media.fileRequests;
+                c.playUrl(url, start);
+                if (first && !waitForFetch(12, before)) {
+                    LogBus.log("Apple TV hat die Datei nach 12 s noch nicht abgerufen (Zeit-Sync-Anfragen: " + c.timingRequests() + ").");
+                    LogBus.status("Versuche alternative AirPlay-Methode …");
+                    c.close();
+                    c = new AirPlayClient(host, 7000, LogBus.CLIENT);
+                    client = c;
+                    c.connect();
+                    c.verify(AirPlayClient.Credentials.parse(cred));
+                    c.playUrlLegacy(url);
+                    if (!waitForFetch(12, before)) LogBus.status("Apple TV ruft die Datei nicht ab – Protokoll an Claude schicken");
+                }
+                first = false;
+                monitor(true);
+                if (restartAt >= 0 && active) {
+                    start = restartAt; restartAt = -1;
+                    final AirPlayClient old = c;
+                    try { old.close(); } catch (Exception ignored) { }
+                    Thread.sleep(500);
+                    continue;
+                }
+                break;
+            }
+            fileMode = false;
+        } catch (Exception e) {
+            LogBus.status("Fehler: " + e.getMessage());
+            LogBus.log(android.util.Log.getStackTraceString(e));
+        } finally {
+            if (my == session) { stopAll(); stopSelf(); }
+        }
+    }
+
+    /** Watches the Apple TV state until playback ends, fails or the user stops. */
+    private void monitor(boolean endOnStop) throws InterruptedException {
+        boolean started = false; long lastInfo = 0;
+        while (active) {
+            Thread.sleep(1000);
+            if (restartAt >= 0) break;
+            AirPlayClient c = client;
+            if (c == null || c.isLost()) { LogBus.status("Verbindung zum Apple TV beendet"); break; }
+            if (c.playbackError() != null) { LogBus.status("Apple TV kann es nicht abspielen: " + c.playbackError()); break; }
+            String st = c.playbackState();
+            if ("playing".equals(st) || "paused".equals(st)) {
+                if (!started) LogBus.status("Läuft auf dem Apple TV ✓");
+                started = true;
+            }
+            if (endOnStop && started && "stopped".equals(st)) { LogBus.status("Wiedergabe beendet"); break; }
+            if (System.currentTimeMillis() - lastInfo > (started ? 10000 : 3000)) {
+                lastInfo = System.currentTimeMillis();
+                try {
+                    Object info = c.playbackInfo();
+                    if (info instanceof Map) {
+                        Map<?, ?> m = (Map<?, ?>) info;
+                        LogBus.log("~Info: Zustand=" + m.get("playbackState") + " bereit=" + m.get("readyToPlay")
+                            + " Position=" + fmtTime(m.get("position")) + " / " + fmtTime(m.get("duration")));
+                    }
+                } catch (Exception e) { LogBus.log("Info-Abfrage: " + e.getMessage()); }
+            }
+        }
+    }
+
+    private static String fmtTime(Object o) {
+        double sec;
+        if (o instanceof Map) {
+            Map<?, ?> m = (Map<?, ?>) o;
+            if (!(m.get("value") instanceof Number) || !(m.get("timescale") instanceof Number)) return "?";
+            long ts = ((Number) m.get("timescale")).longValue(); if (ts <= 0) return "?";
+            sec = ((Number) m.get("value")).doubleValue() / ts;
+        } else if (o instanceof Number) sec = ((Number) o).doubleValue();
+        else return "?";
+        int t = (int) sec;
+        return String.format(java.util.Locale.US, "%d:%02d", t / 60, t % 60);
+    }
+
+    private boolean waitForFetch(int seconds, int before) throws InterruptedException {
+        for (int i = 0; i < seconds * 5 && active; i++) {
+            if (media != null && media.fileRequests > before) return true;
+            Thread.sleep(200);
+        }
+        return media != null && media.fileRequests > before;
+    }
+
+    /** Checks the phone's own server is reachable via its Wi-Fi address. */
+    private void selfTest(String ip, int port) {
+        try {
+            java.net.Socket s = new java.net.Socket();
+            s.connect(new java.net.InetSocketAddress(ip, port), 2000);
+            s.getOutputStream().write(("HEAD /selftest HTTP/1.1\r\nHost: x\r\n\r\n").getBytes("US-ASCII"));
+            s.setSoTimeout(3000);
+            int c = s.getInputStream().read();
+            s.close();
+            LogBus.log(c > 0 ? "Selbsttest: Handy-Server erreichbar unter " + ip + ":" + port : "Selbsttest: keine Antwort");
+        } catch (Exception e) { LogBus.log("Selbsttest fehlgeschlagen: " + e); }
+    }
+
+    private static String fmt(Object o) {
+        if (!(o instanceof Number)) return String.valueOf(o);
+        int t = (int) ((Number) o).doubleValue();
+        return String.format(java.util.Locale.US, "%d:%02d", t / 60, t % 60);
+    }
+
+    private volatile boolean fileMode;
+    private volatile String title;
+    private volatile double restartAt = -1;
+
+    public boolean isFileMode() { return fileMode; }
+    public String title() { return title; }
+    public double position() { AirPlayClient c = client; return c == null ? -1 : c.position(); }
+    public double duration() { AirPlayClient c = client; return c == null ? -1 : c.duration(); }
+    public String state() { AirPlayClient c = client; return c == null ? null : c.playbackState(); }
+
+    static String fmtSec(double sec) {
+        if (sec < 0 || Double.isNaN(sec) || Double.isInfinite(sec)) return "–:––";
+        int t = (int) sec;
+        return t >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", t / 3600, (t / 60) % 60, t % 60)
+            : String.format(java.util.Locale.US, "%d:%02d", t / 60, t % 60);
+    }
+
+    /** Jump to a position: tries the seek command, restarts at that position if the Apple TV ignores it. */
+    public void seekTo(final double sec) {
+        final AirPlayClient c = client;
+        if (c == null || !fileMode) return;
+        new Thread(new Runnable() { public void run() {
+            try {
+                LogBus.status("Springe zu " + fmtSec(sec) + " …");
+                c.seek(sec);
+                Thread.sleep(1500);
+                c.playbackInfo();
+                double now = c.position();
+                if (now >= 0 && Math.abs(now - sec) < 4) { LogBus.status("Läuft ab " + fmtSec(now)); return; }
+                LogBus.log("~Spulbefehl ignoriert (Position " + fmtSec(now) + ") – starte an neuer Stelle neu");
+                restartAt = sec;
+            } catch (Exception e) {
+                LogBus.log("Spulen: " + e.getMessage());
+                restartAt = sec;
+            }
+        } }).start();
+    }
+
+    /** Pause (rate 0) or resume (rate 1) on the Apple TV. */
+    public void setRate(final double rate) {
+        final AirPlayClient c = client;
+        if (c == null) return;
+        new Thread(new Runnable() { public void run() {
+            try { c.setRate(rate); LogBus.status(rate == 0 ? "Pausiert" : "Läuft weiter"); }
+            catch (Exception e) { LogBus.log("Pause/Weiter fehlgeschlagen: " + e.getMessage()); }
+        } }).start();
+    }
+
+    // ---------------- video ----------------
+    private void setupVideo(int quality) throws Exception {
+        DisplayMetrics dm = new DisplayMetrics();
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        int longSide = quality == 2 ? 1920 : quality == 0 ? 960 : 1280;
+        int sw = dm.widthPixels, sh = dm.heightPixels;
+        double scale = Math.min(1.0, (double) longSide / Math.max(sw, sh));
+        int w = ((int) (sw * scale)) / 16 * 16, h = ((int) (sh * scale)) / 16 * 16;
+        int bitrate = quality == 2 ? 8_000_000 : quality == 0 ? 2_000_000 : 4_000_000;
+        MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
+        f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+        f.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
+        f.setInteger(MediaFormat.KEY_FRAME_RATE, 30);
+        f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+        f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000);
+        f.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
+        videoEnc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        videoEnc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        Surface s = videoEnc.createInputSurface();
+        videoEnc.start();
+        display = projection.createVirtualDisplay("ATVSender", w, h, dm.densityDpi,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, s, null, null);
+        LogBus.log("Video: " + w + "x" + h + " @ " + (bitrate / 1000) + " kbit/s (" + videoEnc.getName() + ")");
+        new Thread(new Runnable() { public void run() { drainVideo(); } }, "video").start();
+    }
+
+    private void drainVideo() {
+        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+        byte[] csd = null; long lastSync = 0; int frames = 0;
+        while (active) {
+            int idx;
+            try { idx = videoEnc.dequeueOutputBuffer(bi, 100_000); } catch (Exception e) { break; }
+            long now = System.currentTimeMillis();
+            if (now - lastSync > 1000) {
+                lastSync = now;
+                try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); videoEnc.setParameters(b); } catch (Exception ignored) { }
+            }
+            if (idx < 0) continue;
+            ByteBuffer buf = videoEnc.getOutputBuffer(idx);
+            byte[] d = new byte[bi.size];
+            buf.position(bi.offset); buf.get(d);
+            videoEnc.releaseOutputBuffer(idx, false);
+            if ((bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) { csd = d; continue; }
+            boolean key = (bi.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+            long rel = bi.presentationTimeUs - baseUs;
+            if (rel < 0) continue;
+            long pts = 90000 + rel * 9 / 100;
+            if (key && csd != null) d = Crypto.concat(csd, d);
+            hls.writeVideo(d, pts, key);
+            if (frames++ == 0) LogBus.log("Erstes Videobild codiert");
+        }
+    }
+
+    // ---------------- audio ----------------
+    private boolean setupAudio() {
+        try {
+            AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(projection)
+                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).build();
+            AudioFormat fmt = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(44100).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
+            int min = AudioRecord.getMinBufferSize(44100, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+            rec = new AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(Math.max(min * 2, 32768))
+                .setAudioPlaybackCaptureConfig(cfg).build();
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("AudioRecord nicht bereit");
+            MediaFormat af = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, 44100, 2);
+            af.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+            af.setInteger(MediaFormat.KEY_BIT_RATE, 160_000);
+            af.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
+            audioEnc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+            audioEnc.configure(af, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            audioEnc.start();
+            rec.startRecording();
+            LogBus.log("Ton-Aufnahme aktiv (44,1 kHz Stereo, AAC)");
+            return true;
+        } catch (SecurityException e) {
+            LogBus.log("Ton: Mikrofon-/Aufnahme-Erlaubnis fehlt – sende ohne Ton");
+        } catch (Exception e) {
+            LogBus.log("Ton-Aufnahme nicht möglich (" + e.getMessage() + ") – sende ohne Ton");
+        }
+        if (rec != null) { rec.release(); rec = null; }
+        return false;
+    }
+
+    private void startAudioThreads() {
+        new Thread(new Runnable() { public void run() { feedAudio(); } }, "audio-in").start();
+        new Thread(new Runnable() { public void run() { drainAudio(); } }, "audio-out").start();
+    }
+
+    private void feedAudio() {
+        byte[] pcm = new byte[4096];
+        long total = 0, loud = 0; long lastReport = System.currentTimeMillis();
+        while (active) {
+            int n = rec.read(pcm, 0, pcm.length);
+            if (n <= 0) { if (n < 0) { LogBus.log("AudioRecord Fehler " + n); break; } continue; }
+            long ptsUs = System.nanoTime() / 1000 - (n / 4) * 1_000_000L / 44100;
+            for (int i = 0; i + 1 < n; i += 64) { int v = (short) ((pcm[i] & 0xff) | (pcm[i + 1] << 8)); if (Math.abs(v) > 200) loud++; total++; }
+            if (System.currentTimeMillis() - lastReport > 10000) {
+                lastReport = System.currentTimeMillis();
+                LogBus.log(loud * 100 / Math.max(1, total) > 1 ? "Ton: Signal vorhanden" : "Ton: nur Stille (läuft Musik? Medienlautstärke > 0?)");
+                total = loud = 0;
+            }
+            try {
+                int idx = audioEnc.dequeueInputBuffer(50_000);
+                if (idx < 0) continue;
+                ByteBuffer in = audioEnc.getInputBuffer(idx);
+                in.clear(); in.put(pcm, 0, n);
+                audioEnc.queueInputBuffer(idx, 0, n, ptsUs, 0);
+            } catch (Exception e) { break; }
+        }
+    }
+
+    private void drainAudio() {
+        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+        while (active) {
+            int idx;
+            try { idx = audioEnc.dequeueOutputBuffer(bi, 100_000); } catch (Exception e) { break; }
+            if (idx < 0) continue;
+            ByteBuffer buf = audioEnc.getOutputBuffer(idx);
+            byte[] d = new byte[bi.size];
+            buf.position(bi.offset); buf.get(d);
+            audioEnc.releaseOutputBuffer(idx, false);
+            if ((bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0 || d.length == 0) continue;
+            long rel = bi.presentationTimeUs - baseUs;
+            if (rel < 0) continue;
+            hls.writeAudio(Crypto.concat(HlsStream.adts(d.length, 4, 2), d), 90000 + rel * 9 / 100);
+        }
+    }
+
+    // ---------------- cleanup ----------------
+    private synchronized void stopAll() {
+        if (!running && !active) return;
+        active = false; running = false;
+        final AirPlayClient c = client; client = null;
+        if (c != null) new Thread(new Runnable() { public void run() { c.stop(); } }).start();
+        try { if (display != null) display.release(); } catch (Exception ignored) { }
+        try { if (videoEnc != null) { videoEnc.stop(); videoEnc.release(); } } catch (Exception ignored) { }
+        try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception ignored) { }
+        try { if (audioEnc != null) { audioEnc.stop(); audioEnc.release(); } } catch (Exception ignored) { }
+        try { if (projection != null) projection.stop(); } catch (Exception ignored) { }
+        if (hls != null) hls.stop();
+        if (media != null) media.stop();
+        instance = null;
+        if (wake != null && wake.isHeld()) wake.release();
+        if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+        display = null; videoEnc = null; rec = null; audioEnc = null; projection = null;
+        LogBus.status("Gestoppt");
+    }
+
+    @Override public void onDestroy() { stopAll(); super.onDestroy(); }
+}
