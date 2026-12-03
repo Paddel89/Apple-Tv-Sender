@@ -45,7 +45,13 @@ Kopplungen werden unter `%APPDATA%\ATV Sender\config.json` gespeichert. Löschen
 
 ## Selbst bauen
 
-Mit installiertem [Go](https://go.dev) (beliebiges Betriebssystem):
+**Unter Windows** (PowerShell, [Go](https://go.dev) installiert – z. B. `winget install GoLang.Go`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\build.ps1 -Out "$env:USERPROFILE\Desktop"
+```
+
+**Unter Linux/macOS:**
 
 ```bash
 cd windows
