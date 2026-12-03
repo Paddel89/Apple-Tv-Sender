@@ -5,3 +5,4 @@ keystore.p12
 *.zip
 *.bundle
 sdk/
+*.exe
