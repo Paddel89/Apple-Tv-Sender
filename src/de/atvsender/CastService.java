@@ -228,6 +228,10 @@ public class CastService extends Service {
                             });
                             if (br != null) {
                                 media = new MediaServer(getContentResolver(), android.net.Uri.fromFile(br.file), br.type);
+                                try {
+                                    double after = Booster.scanPeak(this, android.net.Uri.fromFile(br.file), null);
+                                    LogBus.log("Nachgemessen: lautester Punkt jetzt " + Math.round(after * 100) + " % (vorher " + Math.round(peak * 100) + " %)");
+                                } catch (Exception e) { LogBus.log("Nachmessen nicht möglich: " + e.getMessage()); }
                                 LogBus.log("Ton verstärkt (" + (System.currentTimeMillis() - t0) / 1000 + " s)");
                             }
                         }
@@ -242,6 +246,7 @@ public class CastService extends Service {
             LogBus.log("Datei: " + name + " (" + media.type() + ", " + (media.size() / (1024 * 1024)) + " MB)");
             int port = media.start(HLS_PORT);
             fileMode = true; title = name;
+            final String token = Long.toHexString(System.currentTimeMillis()); // new URL each time: Apple TV must not reuse a cached copy
             double start = 0; boolean first = true;
             while (active) {
                 LogBus.status(first ? "Verbinde mit Apple TV …" : "Springe zu " + fmtSec(start) + " …");
@@ -251,7 +256,7 @@ public class CastService extends Service {
                 c.verify(AirPlayClient.Credentials.parse(cred));
                 String myIp = c.localIp();
                 String ext = media.type().startsWith("audio") ? (media.type().contains("mpeg") ? ".mp3" : ".m4a") : (media.type().contains("quicktime") ? ".mov" : ".mp4");
-                String url = "http://" + myIp + ":" + port + "/media" + ext;
+                String url = "http://" + myIp + ":" + port + "/media-" + token + ext;
                 if (first) { selfTest(myIp, port); LogBus.log("Datei-Adresse: " + url); }
                 int before = media.fileRequests;
                 c.playUrl(url, start);
