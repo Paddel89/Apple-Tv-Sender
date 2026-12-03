@@ -108,6 +108,7 @@ public class CastService extends Service {
         }
     }
     private int stallRetries;
+    private volatile String castUrl;
     public static final String EXTRA_BOOST = "boost";
     private MediaSession msession;
     private VolumeProvider volProvider;
@@ -219,7 +220,9 @@ public class CastService extends Service {
     private void runCast(String host, String cred, boolean wantAudio, int quality, int my) {
         try {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ATVSender:cast"); wake.acquire();
+            // Android ends screen capture when the display turns off, so keep it on (dimmed) while mirroring.
+            wake = pm.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "ATVSender:cast"); wake.acquire();
+            stallRetries = 0;
             WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ATVSender:wifi"); wifiLock.acquire();
 
@@ -243,6 +246,7 @@ public class CastService extends Service {
             AirPlayClient cl = client;
             if (!active || cl == null) { LogBus.status("Übertragung wurde beendet, bevor sie starten konnte"); return; }
             String url = "http://" + myIp + ":" + port + hls.playlistPath();
+            castUrl = url;
             LogBus.log("Stream-Adresse: " + url);
             cl.playUrl(url);
             LogBus.status("Gesendet – Bild sollte in ein paar Sekunden erscheinen" + (audioOk ? "" : " (ohne Ton)"));
@@ -332,7 +336,7 @@ public class CastService extends Service {
             if (c == null || c.isLost()) { LogBus.status("Verbindung zum Apple TV beendet"); break; }
             if (c.playbackError() != null) { LogBus.status("Apple TV kann es nicht abspielen: " + c.playbackError()); break; }
             String st = c.playbackState();
-            if ("playing".equals(st) || "paused".equals(st)) {
+            if ("playing".equals(st) || (endOnStop && "paused".equals(st))) {
                 if (!started) LogBus.status("Läuft auf dem Apple TV ✓");
                 started = true;
             }
@@ -342,6 +346,11 @@ public class CastService extends Service {
                 LogBus.status("Apple TV hängt beim Laden – versuche es nochmal …");
                 restartAt = 0;
                 break;
+            }
+            if (!endOnStop && !started && castUrl != null && System.currentTimeMillis() - t0 > 10000 && stallRetries < 2) {
+                stallRetries++; t0 = System.currentTimeMillis();
+                LogBus.status("Apple TV startet nicht – sende den Stream nochmal …");
+                try { c.playUrl(castUrl + "?r=" + stallRetries); } catch (Exception e) { LogBus.log("Neu senden: " + e.getMessage()); }
             }
             if (System.currentTimeMillis() - lastInfo > (started ? 10000 : 3000)) {
                 lastInfo = System.currentTimeMillis();
@@ -473,7 +482,8 @@ public class CastService extends Service {
 
     private void drainVideo() {
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
-        byte[] csd = null; long lastSync = 0; int frames = 0;
+        byte[] csd = null, lastKey = null; long lastSync = 0, lastFrame = System.currentTimeMillis(), lastFill = 0, lastPts = 0; int frames = 0;
+        boolean filling = false;
         while (active) {
             int idx;
             try { idx = videoEnc.dequeueOutputBuffer(bi, 100_000); } catch (Exception e) { break; }
@@ -482,7 +492,17 @@ public class CastService extends Service {
                 lastSync = now;
                 try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); videoEnc.setParameters(b); } catch (Exception ignored) { }
             }
-            if (idx < 0) continue;
+            if (idx < 0) {
+                // The shared app delivers no frames (in background, mini player, still screen):
+                // repeat the last picture so the Apple TV doesn't run dry and fall behind.
+                if (lastKey != null && now - lastFrame > 700 && now - lastFill >= 500) {
+                    lastFill = now;
+                    long pts = 90000 + (System.nanoTime() / 1000 - baseUs) * 9 / 100;
+                    if (pts > lastPts) { lastPts = pts; hls.writeVideo(lastKey, pts, true); }
+                    if (!filling) { filling = true; LogBus.log("~Kein neues Bild – halte den Stream mit dem letzten Bild am Laufen"); }
+                }
+                continue;
+            }
             ByteBuffer buf = videoEnc.getOutputBuffer(idx);
             byte[] d = new byte[bi.size];
             buf.position(bi.offset); buf.get(d);
@@ -493,6 +513,9 @@ public class CastService extends Service {
             if (rel < 0) continue;
             long pts = 90000 + rel * 9 / 100;
             if (key && csd != null) d = Crypto.concat(csd, d);
+            if (key) lastKey = d;
+            if (pts <= lastPts) continue;
+            lastPts = pts; lastFrame = now; filling = false;
             hls.writeVideo(d, pts, key);
             if (frames++ == 0) LogBus.log("Erstes Videobild codiert");
         }
