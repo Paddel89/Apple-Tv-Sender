@@ -13,7 +13,7 @@
 
 ---
 
-> 💻 **Neu: Windows-Version** – Videos und Musik vom PC aufs Apple TV + Fernbedienung, als einzelne `.exe`. → [windows/README.md](windows/README.md)
+> 💻 **Neu: Windows-Version** – Videos, Musik und Bildschirm-Spiegeln vom PC aufs Apple TV + Fernbedienung, als einzelne `.exe`. → [windows/README.md](windows/README.md)
 
 ## ✨ Funktionen
 

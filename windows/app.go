@@ -31,6 +31,8 @@ type App struct {
 	needPin    string // "airplay" / "remote" / ""
 
 	player     *AirPlayClient
+	mirror     *Mirror
+	mirroring  bool
 	playName   string
 	playPath   string
 	playGen    int
@@ -241,6 +243,7 @@ func (a *App) Play(path string) error {
 	gen := a.playGen
 	a.playPath, a.playName, a.restartAt = path, filepath.Base(path), -1
 	a.mu.Unlock()
+	keepAwake(false)
 	go a.runFile(gen, d, cr, path)
 	return nil
 }
@@ -395,8 +398,142 @@ func (a *App) StopPlayback() {
 	if c != nil {
 		c.Stop()
 	}
+	a.stopMirrorProcess()
+	allowSleep()
 	if wasPlaying {
 		a.Status("Gestoppt")
+	}
+}
+
+func (a *App) stopMirrorProcess() {
+	a.mu.Lock()
+	m := a.mirror
+	a.mirror, a.mirroring = nil, false
+	a.mu.Unlock()
+	if m != nil {
+		a.media.SetLive("", "")
+		m.Stop()
+	}
+}
+
+// ---------------- screen mirroring ----------------
+
+func (a *App) StartMirror(quality int, audio bool) error {
+	d, ok := a.selected()
+	if !ok {
+		return errors.New("Noch kein Apple TV ausgewählt")
+	}
+	cr := ParseCredentials(a.cfg.Dev(d.ID).Cred)
+	if cr == nil {
+		return errors.New("Bitte zuerst mit dem Apple TV koppeln")
+	}
+	a.StopPlayback()
+	a.mu.Lock()
+	a.playGen++
+	gen := a.playGen
+	a.playName, a.mirroring = "Bildschirm wird gespiegelt", true
+	a.mu.Unlock()
+	keepAwake(true)
+	go a.runMirror(gen, d, cr, quality, audio)
+	return nil
+}
+
+func (a *App) runMirror(gen int, d Device, cr *Credentials, quality int, audio bool) {
+	fail := func(err error) {
+		if a.current(gen) {
+			a.Status("Fehler: " + err.Error())
+			a.StopPlayback()
+		}
+	}
+	a.Status("Starte Bildschirmaufnahme …")
+	m, err := StartMirror(quality, audio, a.Log)
+	if err != nil {
+		fail(err)
+		return
+	}
+	a.mu.Lock()
+	if gen != a.playGen {
+		a.mu.Unlock()
+		m.Stop()
+		return
+	}
+	a.mirror = m
+	a.mu.Unlock()
+	a.media.SetLive(m.dir, m.token)
+	if err := m.WaitReady(15 * time.Second); err != nil {
+		fail(err)
+		return
+	}
+	a.Status(fmt.Sprintf("Verbinde mit %s …", d.Name))
+	c := NewAirPlayClient(d.IP, d.Port, a.Log)
+	if err := c.Connect(); err != nil {
+		c.Close()
+		fail(err)
+		return
+	}
+	if err := c.Verify(cr); err != nil {
+		c.Close()
+		fail(err)
+		return
+	}
+	a.mu.Lock()
+	if gen != a.playGen {
+		a.mu.Unlock()
+		c.Close()
+		return
+	}
+	a.player = c
+	a.mu.Unlock()
+	url := fmt.Sprintf("http://%s:%d%s", c.LocalIP(), a.media.port, m.Playlist())
+	if err := c.PlayURL(url, 0); err != nil {
+		fail(err)
+		return
+	}
+	a.Status("Gesendet – Bild erscheint in ein paar Sekunden")
+	started, kicked, resent := false, false, 0
+	t0, lastInfo := time.Now(), time.Time{}
+	for a.current(gen) {
+		time.Sleep(500 * time.Millisecond)
+		if m.Exited() {
+			fail(m.exitError())
+			return
+		}
+		if c.IsLost() {
+			if a.current(gen) {
+				a.Status("Verbindung zum Apple TV beendet")
+				a.StopPlayback()
+			}
+			return
+		}
+		st, perr, _, _ := c.State()
+		if perr != "" {
+			fail(errors.New("Apple TV kann den Stream nicht abspielen: " + perr))
+			return
+		}
+		if st == "playing" && !started {
+			started = true
+			a.Status("Spiegeln läuft ✓")
+		}
+		if started && st == "stopped" {
+			a.Status("Apple TV hat die Wiedergabe beendet")
+			a.StopPlayback()
+			return
+		}
+		// The Apple TV sometimes parks a fresh live stream in "paused": tell it to play.
+		if !started && st == "paused" && !kicked && time.Since(t0) > 2*time.Second {
+			kicked = true
+			c.SetRate(1)
+		}
+		if !started && time.Since(t0) > 10*time.Second && resent < 2 {
+			resent++
+			t0 = time.Now()
+			a.Status("Apple TV startet nicht – sende den Stream nochmal …")
+			c.PlayURL(fmt.Sprintf("%s?r=%d", url, resent), 0)
+		}
+		if time.Since(lastInfo) > 10*time.Second {
+			lastInfo = time.Now()
+			go c.RequestInfo()
+		}
 	}
 }
 

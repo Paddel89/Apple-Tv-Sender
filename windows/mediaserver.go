@@ -20,6 +20,15 @@ type MediaServer struct {
 	log      func(string)
 	srv      *http.Server
 	port     int
+	liveDir   string
+	liveToken string
+}
+
+// SetLive serves an ffmpeg HLS directory (playlist live-<token>.m3u8, segments s<token>-N.ts).
+func (m *MediaServer) SetLive(dir, token string) {
+	m.mu.Lock()
+	m.liveDir, m.liveToken = dir, token
+	m.mu.Unlock()
 }
 
 var mimeTypes = map[string]string{
@@ -53,6 +62,27 @@ func (m *MediaServer) SetFile(path string) string {
 }
 
 func (m *MediaServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	m.mu.Lock()
+	liveDir, liveToken := m.liveDir, m.liveToken
+	m.mu.Unlock()
+	if liveDir != "" {
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		if name == "live-"+liveToken+".m3u8" || (strings.HasPrefix(name, "s"+liveToken+"-") && strings.HasSuffix(name, ".ts") && !strings.ContainsAny(name, `/\`)) {
+			b, err := os.ReadFile(filepath.Join(liveDir, name))
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			if strings.HasSuffix(name, ".m3u8") {
+				w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			} else {
+				w.Header().Set("Content-Type", "video/mp2t")
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Write(b)
+			return
+		}
+	}
 	m.mu.Lock()
 	path, token := m.path, m.token
 	m.requests++

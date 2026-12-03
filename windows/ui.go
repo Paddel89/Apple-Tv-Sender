@@ -22,6 +22,8 @@ type apiReq struct {
 	Sec    float64 `json:"sec"`
 	Button string  `json:"button"`
 	Hold   bool    `json:"hold"`
+	Quality int    `json:"quality"`
+	Audio  bool    `json:"audio"`
 }
 
 func (a *App) stateJSON() map[string]any {
@@ -34,13 +36,13 @@ func (a *App) stateJSON() map[string]any {
 	sel := a.cfg.Selected
 	logCopy := append([]logLine(nil), a.log...)
 	status, needPin, scanning := a.status, a.needPin, a.scanning
-	player, playName := a.player, a.playName
+	player, playName, mirroring := a.player, a.playName, a.mirroring
 	a.mu.Unlock()
 	paired := sel != "" && a.cfg.Dev(sel).Cred != ""
 	remotePaired := sel != "" && a.cfg.Dev(sel).RemoteCred != ""
 	var playing map[string]any
 	if playName != "" {
-		playing = map[string]any{"name": playName, "state": "loading", "pos": -1.0, "dur": -1.0}
+		playing = map[string]any{"name": playName, "state": "loading", "pos": -1.0, "dur": -1.0, "mirror": mirroring}
 		if player != nil {
 			st, _, pos, dur := player.State()
 			if st != "" {
@@ -111,6 +113,7 @@ func (a *App) handler(uiPort int) http.Handler {
 		return p, a.Play(p)
 	})
 	post("/api/play", func(q apiReq) (any, error) { return nil, a.Play(q.Path) })
+	post("/api/mirror", func(q apiReq) (any, error) { return nil, a.StartMirror(q.Quality, q.Audio) })
 	post("/api/pause", func(q apiReq) (any, error) { return nil, a.Pause() })
 	post("/api/resume", func(q apiReq) (any, error) { return nil, a.Resume() })
 	post("/api/stop", func(q apiReq) (any, error) { a.StopPlayback(); return nil, nil })

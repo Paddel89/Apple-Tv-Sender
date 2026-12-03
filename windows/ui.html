@@ -48,6 +48,8 @@
   .player .name { font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .player input[type=range] { width: 100%; accent-color: var(--accent); }
   .times { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .mirror { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .mirror select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   .hint { margin-top: 14px; font-size: 13px; color: var(--muted); }
   /* remote */
   .remote { background: var(--remote); color: var(--remote-text); border-color: var(--remote); }
@@ -113,8 +115,15 @@
         <button class="b" id="stop">⏹ Stopp</button>
       </div>
     </div>
+    <div class="mirror">
+      <button class="b big" id="mirror">🖥️ Bildschirm + Ton spiegeln</button>
+      <div class="row" style="margin-top:8px">
+        <label class="muted"><input type="checkbox" id="mAudio" checked> Ton mitsenden</label>
+        <label class="muted">Qualität <select id="mQuality"><option value="0">Standard (720p)</option><option value="1">Hoch (1080p)</option></select></label>
+      </div>
+    </div>
     <div class="hint">Das Apple TV spielt die Datei direkt ab – in voller Qualität. Gut geeignet: MP4, MOV, M4V (H.264/HEVC), MP3, M4A, AAC.
-      Der PC muss eingeschaltet bleiben, solange das Video läuft.</div>
+      Beim Spiegeln zeigt der Fernseher den Hauptbildschirm mit ein paar Sekunden Verzögerung – ideal z. B. für YouTube im Browser (Vollbild). Geschützte Inhalte (Netflix &amp; Co.) bleiben schwarz.</div>
   </section>
 
   <section class="card remote">
@@ -207,7 +216,9 @@ function render() {
   const p = s.playing;
   $('player').style.display = p ? 'block' : 'none';
   if (p) {
-    $('pname').textContent = '▶ ' + p.name;
+    $('pname').textContent = (p.mirror ? '🖥️ ' : '▶ ') + p.name;
+    ['seek', 'pause', 'resume'].forEach(id => $(id).style.display = p.mirror ? 'none' : '');
+    $('ppos').style.visibility = $('pdur').style.visibility = p.mirror ? 'hidden' : 'visible';
     $('ppos').textContent = fmt(p.pos); $('pdur').textContent = fmt(p.dur);
     $('pstate').textContent = stateNames[p.state] || p.state;
     if (!seeking) $('seek').value = p.dur > 0 && p.pos >= 0 ? Math.round(1000 * p.pos / p.dur) : 0;
@@ -236,6 +247,7 @@ $('dev').onchange = e => api('/api/select', { id: e.target.value }).then(refresh
 $('pair').onclick = () => api('/api/pair/start').then(refresh);
 $('manual').onclick = () => { const ip = prompt('IP-Adresse des Apple TV (steht auf dem Apple TV unter Einstellungen → Netzwerk):'); if (ip) api('/api/manual', { ip }).then(refresh); };
 $('browse').onclick = async () => { $('browse').disabled = true; try { await api('/api/browse'); } finally { $('browse').disabled = false; refresh(); } };
+$('mirror').onclick = () => api('/api/mirror', { quality: +$('mQuality').value, audio: $('mAudio').checked }).then(refresh);
 $('playPath').onclick = () => { const p = $('path').value.trim(); if (p) api('/api/play', { path: p }).then(refresh); };
 $('path').onkeydown = e => { if (e.key === 'Enter') $('playPath').click(); };
 $('pause').onclick = () => api('/api/pause');

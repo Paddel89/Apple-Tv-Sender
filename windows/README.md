@@ -1,10 +1,11 @@
 # ATV Sender für Windows
 
-Eigenständige Windows-App (eine einzige `ATV-Sender.exe`, keine Installation), die **Videos und Musik vom PC aufs Apple TV** schickt und eine **vollständige Apple-TV-Fernbedienung** mitbringt. Sie nutzt denselben, auf dem Handy erprobten Kern wie die Android-App.
+Eigenständige Windows-App (eine einzige `ATV-Sender.exe`, keine Installation), die **Videos und Musik vom PC aufs Apple TV** schickt, den **Bildschirm mit Ton spiegelt** und eine **vollständige Apple-TV-Fernbedienung** mitbringt. Sie nutzt denselben, auf dem Handy erprobten Kern wie die Android-App.
 
 ## Funktionen
 
 - 🎬 **Datei senden** – Video/Musik auswählen, das Apple TV spielt sie in voller Qualität ab (Pause, Weiter, Stopp, Spulen)
+- 🖥️ **Bildschirm + Ton spiegeln** – z. B. YouTube im Browser (Vollbild), Fotos, Präsentationen; 720p oder 1080p
 - 🎮 **Fernbedienung** – Steuerkreuz, OK, Zurück, TV/Home, Play/Pause, App-Start, Ein/Aus – auch per Tastatur
 - 🔎 **Findet das Apple TV selbst** (Bonjour); notfalls IP-Adresse eingeben
 - 🔒 Alles lokal im WLAN, verschlüsselt, ohne Konto
@@ -24,6 +25,7 @@ Eigenständige Windows-App (eine einzige `ATV-Sender.exe`, keine Installation), 
 |---|---|
 | Video abspielen | **Datei auswählen und abspielen …** oder Dateipfad einfügen |
 | Spulen | Fortschrittsbalken ziehen |
+| Bildschirm spiegeln | **🖥️ Bildschirm + Ton spiegeln** – gespiegelt wird der Hauptbildschirm, mit ein paar Sekunden Verzögerung |
 | Fernbedienung | Buttons oder Tastatur: Pfeile, Enter = OK, Esc = Zurück, Leertaste = Play/Pause. Beim ersten Mal erscheint eine eigene PIN. |
 | Apps starten | **▦ Apps** → App anklicken |
 | Beenden | **Beenden** im Protokoll-Bereich (oder Browser schließen – die App beendet sich nach 5 Minuten von selbst, wenn nichts läuft) |
@@ -32,7 +34,9 @@ Gut geeignete Formate: **MP4, MOV, M4V** (H.264/HEVC), **MP3, M4A, AAC, WAV**. M
 
 ## Grenzen
 
-- **YouTube & Co. im Browser** lassen sich nicht senden – das wäre Bildschirm-Spiegeln, das die PC-Version noch nicht kann. Tipp: YouTube direkt in der YouTube-App auf dem Apple TV öffnen (per Fernbedienung → Apps).
+- **Spiegeln** zeigt den Hauptbildschirm mit ca. 3–5 Sekunden Verzögerung – gut für Videos, ungeeignet für Spiele.
+- **Geschützte Inhalte** (Netflix, Disney+ usw. im Browser) bleiben beim Spiegeln schwarz. YouTube funktioniert.
+- PC **nicht sperren**, solange gespiegelt wird (der Sperrbildschirm kann nicht aufgenommen werden). Energiesparen/Bildschirmabschaltung verhindert die App automatisch.
 - Der PC muss eingeschaltet bleiben, solange ein Video läuft.
 
 ## Einstellungen & Daten
@@ -56,6 +60,11 @@ go test ./...       # Tests; mit FAKE_PY=<python mit pyatv> auch gegen nachgebau
 | `airplay.go` | AirPlay 2: Kopplung, Verschlüsselung, Wiedergabe |
 | `companion.go` | Fernbedienung (Companion-Protokoll) |
 | `discovery.go` | Bonjour-Suche |
-| `mediaserver.go` | HTTP-Server für die Datei (mit Spulen) |
+| `mediaserver.go` | HTTP-Server für Datei und Live-Stream |
+| `mirror.go`, `mirror_windows.go` | Spiegeln: Bildschirmaufnahme (FFmpeg/gdigrab, H.264) + Systemton (WASAPI-Loopback) → HLS |
 | `crypto.go`, `tlv8.go`, `bplist.go`, `opack.go` | Krypto & Datenformate |
 | `platform_windows.go` | Datei-Dialog, Browser öffnen |
+
+## Drittsoftware
+
+Für das Spiegeln enthält die `.exe` **FFmpeg 4.1** (Windows-Build aus dem npm-Paket `@ffmpeg-installer/win32-x64`, Lizenz GPLv3, Quellcode: <https://ffmpeg.org>). Es wird beim ersten Spiegeln nach `%LOCALAPPDATA%\ATV Sender` entpackt.
