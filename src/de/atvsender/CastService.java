@@ -349,6 +349,7 @@ public class CastService extends Service {
     /** Watches the Apple TV state until playback ends, fails or the user stops. */
     private void monitor(boolean endOnStop) throws InterruptedException {
         boolean started = false; long lastInfo = 0, t0 = System.currentTimeMillis();
+        boolean kicked = false;
         while (active) {
             Thread.sleep(1000);
             if (restartAt >= 0) break;
@@ -366,6 +367,12 @@ public class CastService extends Service {
                 LogBus.status("Apple TV hängt beim Laden – versuche es nochmal …");
                 restartAt = 0;
                 break;
+            }
+            // Apple TV sometimes parks a fresh mirror stream in "paused": just tell it to play.
+            if (!endOnStop && !started && "paused".equals(st) && !kicked && System.currentTimeMillis() - t0 > 2000) {
+                kicked = true;
+                LogBus.log("~Apple TV wartet auf Pause – starte Wiedergabe");
+                try { c.setRate(1); } catch (Exception e) { LogBus.log("~Start: " + e.getMessage()); }
             }
             if (!endOnStop && !started && castUrl != null && System.currentTimeMillis() - t0 > 10000 && stallRetries < 2) {
                 stallRetries++; t0 = System.currentTimeMillis();
