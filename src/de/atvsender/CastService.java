@@ -54,6 +54,7 @@ public class CastService extends Service {
     private PowerManager.WakeLock wake;
     private WifiManager.WifiLock wifiLock;
     private volatile float boost = 1f;
+    private int stallRetries;
     public static final String EXTRA_BOOST = "boost";
     private MediaSession msession;
     private VolumeProvider volProvider;
@@ -246,9 +247,10 @@ public class CastService extends Service {
             LogBus.log("Datei: " + name + " (" + media.type() + ", " + (media.size() / (1024 * 1024)) + " MB)");
             int port = media.start(HLS_PORT);
             fileMode = true; title = name;
-            final String token = Long.toHexString(System.currentTimeMillis()); // new URL each time: Apple TV must not reuse a cached copy
+            stallRetries = 0;
             double start = 0; boolean first = true;
             while (active) {
+                String token = Long.toHexString(System.currentTimeMillis()); // new URL each pass: Apple TV must not reuse a cached copy
                 LogBus.status(first ? "Verbinde mit Apple TV …" : "Springe zu " + fmtSec(start) + " …");
                 AirPlayClient c = new AirPlayClient(host, 7000, LogBus.CLIENT);
                 client = c;
@@ -276,7 +278,7 @@ public class CastService extends Service {
                 if (restartAt >= 0 && active) {
                     start = restartAt; restartAt = -1;
                     final AirPlayClient old = c;
-                    try { old.close(); } catch (Exception ignored) { }
+                    try { old.stop(); } catch (Exception ignored) { }
                     Thread.sleep(500);
                     continue;
                 }
@@ -293,7 +295,7 @@ public class CastService extends Service {
 
     /** Watches the Apple TV state until playback ends, fails or the user stops. */
     private void monitor(boolean endOnStop) throws InterruptedException {
-        boolean started = false; long lastInfo = 0;
+        boolean started = false; long lastInfo = 0, t0 = System.currentTimeMillis();
         while (active) {
             Thread.sleep(1000);
             if (restartAt >= 0) break;
@@ -306,6 +308,12 @@ public class CastService extends Service {
                 started = true;
             }
             if (endOnStop && started && "stopped".equals(st)) { LogBus.status("Wiedergabe beendet"); break; }
+            if (endOnStop && !started && System.currentTimeMillis() - t0 > 10000 && stallRetries < 2) {
+                stallRetries++;
+                LogBus.status("Apple TV hängt beim Laden – versuche es nochmal …");
+                restartAt = 0;
+                break;
+            }
             if (System.currentTimeMillis() - lastInfo > (started ? 10000 : 3000)) {
                 lastInfo = System.currentTimeMillis();
                 try {
