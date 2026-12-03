@@ -17,10 +17,10 @@
 
 | | Für | Download | Anleitung |
 |---|---|---|---|
-| 📱 | **Android** (Handy/Tablet) | *folgt in Kürze* ([selbst bauen](#️-selbst-bauen)) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
-| 💻 | **Windows** 10/11 | [ATV-Sender.exe](https://github.com/Paddel89/Apple-Tv-Sender/releases/latest/download/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
+| 📱 | **Android** (Handy/Tablet), v0.15 | [ATV_Sender_v0.15.apk](downloads/ATV_Sender_v0.15.apk) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
+| 💻 | **Windows** 10/11, v1.2 | [ATV-Sender.exe](downloads/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
 
-Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
+Datei anklicken → oben rechts **„Download raw file“** (⬇️). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
 
 <p align="center"><a href="windows/README.md"><img src="docs/images/windows-banner.svg" alt="ATV Sender für Windows" width="100%"></a></p>
 
@@ -141,6 +141,7 @@ test/                      Tests + nachgebaute Apple-TV-Gegenstellen
 tools/                     Manifest-Encoder, Signier-Werkzeug, SDK-Download
 docs/                      Anleitung (PDF) und Grafiken
 windows/                   Windows-Version (Go, eine .exe)
+downloads/                 Fertige APK und EXE zum Herunterladen
 ```
 
 ## 🔐 Datenschutz

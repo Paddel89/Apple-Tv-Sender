@@ -5,7 +5,7 @@
 <p align="center">
   <b>Eine einzige <code>.exe</code> für Windows: Filme, Serien und Musik vom PC oder NAS aufs Apple TV schicken,<br>
   den Bildschirm mit Ton spiegeln – inklusive vollständiger Apple-TV-Fernbedienung.</b><br><br>
-  ⬇️ <a href="https://github.com/Paddel89/Apple-Tv-Sender/releases/latest/download/ATV-Sender.exe"><b>ATV-Sender.exe herunterladen</b></a> ·
+  ⬇️ <a href="../downloads/ATV-Sender.exe"><b>ATV-Sender.exe herunterladen</b></a> ·
   📄 <a href="../docs/ATV-Sender-Windows-Anleitung.pdf"><b>Anleitung als PDF</b></a> ·
   🚀 <a href="#-einrichtung">Einrichtung</a> ·
   ❓ <a href="#-hilfe-bei-problemen">Hilfe</a>
@@ -39,7 +39,7 @@
 <p align="center"><img src="../docs/images/windows-einrichtung.svg" alt="Einrichtung in 4 Schritten" width="100%"></p>
 
 1. **Apple TV vorbereiten** – *Einstellungen → AirPlay und HomeKit*: AirPlay ein, Zugriff für **„Jeder im selben Netzwerk“**.
-2. **[ATV-Sender.exe herunterladen](https://github.com/Paddel89/Apple-Tv-Sender/releases/latest/download/ATV-Sender.exe)** und doppelklicken.
+2. **[ATV-Sender.exe herunterladen](../downloads/ATV-Sender.exe)** und doppelklicken.
    - **SmartScreen** („Der Computer wurde durch Windows geschützt“): *Weitere Informationen → Trotzdem ausführen* (die Datei ist nicht kommerziell signiert).
    - **Firewall**: Zugriff für **private Netzwerke** erlauben – sonst kann das Apple TV die Datei nicht abholen.
 3. **Koppeln (einmalig)** – Die Oberfläche öffnet sich im Browser und findet das Apple TV. **Koppeln** klicken, **PIN** vom Fernseher eingeben.
