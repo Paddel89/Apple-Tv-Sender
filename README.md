@@ -64,6 +64,11 @@ Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases)
 
 ### Der Hauptbildschirm
 
+<p align="center">
+  <img src="docs/images/android-start.png" width="260" alt="Hauptbildschirm">&nbsp;&nbsp;
+  <img src="docs/images/android-fernbedienung.png" width="260" alt="Fernbedienung">
+</p>
+
 | Bereich | Inhalt |
 |---|---|
 | **Kopf** | Name und Statuszeile („Läuft auf dem Apple TV ✓“ usw.) |

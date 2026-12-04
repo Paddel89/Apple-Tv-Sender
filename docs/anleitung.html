@@ -25,6 +25,9 @@
   tr { break-inside: avoid; }
   .k { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 1.5mm; padding: 0 1.5mm; font-weight: 600; }
   .page { break-before: page; }
+  .shots { display: flex; gap: 8mm; justify-content: center; margin: 3mm 0 5mm; break-inside: avoid; }
+  .shots figure { margin: 0; text-align: center; font-size: 9pt; color: #64748b; }
+  .shots img { width: 55mm; display: block; border-radius: 3mm; box-shadow: 0 1mm 3mm rgba(0,0,0,.25); margin-bottom: 1.5mm; }
   footer { color: #94a3b8; font-size: 8.5pt; margin-top: 10mm; text-align: center; }
 </style>
 </head>
@@ -83,6 +86,10 @@
 <p>Wenn die App <b>„Läuft auf dem Apple TV ✓“</b> anzeigt, ist alles bereit.</p>
 
 <h3>Der Hauptbildschirm</h3>
+<div class="shots">
+  <figure><img src="images/android-start.png" alt="Hauptbildschirm">Hauptbildschirm</figure>
+  <figure><img src="images/android-fernbedienung.png" alt="Fernbedienung">Fernbedienung</figure>
+</div>
 <table>
   <tr><th style="width:32%">Bereich</th><th>Inhalt</th></tr>
   <tr><td>Kopf</td><td>Name und Statuszeile („Läuft auf dem Apple TV ✓“ usw.)</td></tr>
