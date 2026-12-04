@@ -143,9 +143,9 @@ public class RemoteActivity extends Activity {
                 setStatus("Test: Kontrollzentrum öffnen, dann Ausschalten …");
                 LogBus.log("Test TV aus: TV-Taste lang (Kontrollzentrum)");
                 c.hold(RemoteClient.HOME, 1200);
-                Thread.sleep(1500);
-                LogBus.log("Test TV aus: OK (Ausschalten-Symbol)");
-                c.press(RemoteClient.SELECT);
+                Thread.sleep(2500); // let the Control Center finish opening
+                LogBus.log("Test TV aus: OK (Ausschalten-Symbol, kurz gehalten)");
+                c.hold(RemoteClient.SELECT, 200);
                 setStatus("Test fertig – ist der Fernseher ausgegangen?");
             } });
         } });
