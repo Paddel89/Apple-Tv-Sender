@@ -91,7 +91,10 @@ public class RemoteClient {
                     synchronized (waiting) { q = x instanceof Long ? waiting.remove(x) : null; }
                     if (q != null) q.offer(m);
                 } else if (t instanceof Long && (Long) t == 1) {
-                    log.log("~Apple TV Fernbedienung-Ereignis: " + m.get("_i"));
+                    Object id = m.get("_i");
+                    // TVSystemStatus tells whether the Apple TV sees the TV (HDMI-CEC) as on/off – show it.
+                    if ("TVSystemStatus".equals(id)) log.log("Apple TV meldet Fernseher-Status: " + m.get("_c"));
+                    else log.log("~Apple TV Fernbedienung-Ereignis: " + id);
                 } else if (t instanceof Long && (Long) t == 2) {
                     log.log("~Apple TV fragt: " + m.get("_i"));
                 }
