@@ -122,10 +122,40 @@ public class RemoteActivity extends Activity {
         apps.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showApps(); } });
         root.addView(row(apps, key("💤 Aus", RemoteClient.SLEEP, 0), key("☀ An", RemoteClient.WAKE, 0)));
 
+        // Experiments: switch the TV itself via the Apple TV (HDMI-CEC), the way the Siri Remote does it.
+        Button tvOn = key("🧪 TV an (Test)", 0, 0);
+        tvOn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            ensureConnected(new Action() { public void run(RemoteClient c) throws Exception {
+                setStatus("Test: Apple TV wecken, dann TV-Taste …");
+                LogBus.log("Test TV an: Wecken");
+                c.press(RemoteClient.WAKE);
+                Thread.sleep(1500);
+                LogBus.log("Test TV an: TV-Taste");
+                c.press(RemoteClient.HOME);
+                setStatus("Test fertig – ist der Fernseher angegangen?");
+            } });
+        } });
+        Button tvOff = key("🧪 TV aus (Test)", 0, 0);
+        tvOff.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            ensureConnected(new Action() { public void run(RemoteClient c) throws Exception {
+                setStatus("Test: Kontrollzentrum öffnen, dann Ausschalten …");
+                LogBus.log("Test TV aus: TV-Taste lang (Kontrollzentrum)");
+                c.hold(RemoteClient.HOME, 1200);
+                Thread.sleep(1500);
+                LogBus.log("Test TV aus: OK (Ausschalten-Symbol)");
+                c.press(RemoteClient.SELECT);
+                setStatus("Test fertig – ist der Fernseher ausgegangen?");
+            } });
+        } });
+        root.addView(row(tvOn, tvOff));
+
         TextView hint = new TextView(this);
         hint.setTextColor(Color.rgb(120, 120, 130)); hint.setTextSize(12); hint.setPadding(dp(5), dp(10), dp(5), 0);
         hint.setText("Tipps: „TV“ lange drücken = Kontrollzentrum. „Zurück“ lange drücken = Startbildschirm. "
-            + "Die Lautstärketasten am Handy regeln hier den Fernseher. Beim ersten Mal zeigt der Fernseher eine PIN zum Koppeln.");
+            + "Beim ersten Mal zeigt der Fernseher eine PIN zum Koppeln. "
+            + "🧪-Tasten: Test, ob der Fernseher über das Apple TV mitschaltet – bei „TV aus“ auf den Fernseher schauen, was im Kontrollzentrum markiert ist.");
         root.addView(hint);
         setContentView(outer);
     }
