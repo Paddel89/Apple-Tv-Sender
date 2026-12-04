@@ -17,10 +17,10 @@
 
 | | Für | Download | Anleitung |
 |---|---|---|---|
-| 📱 | **Android** (Handy/Tablet), v0.15 | [ATV_Sender_v0.15.apk](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.15/ATV_Sender_v0.15.apk) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
+| 📱 | **Android** (Handy/Tablet), v0.24 | [ATV_Sender_v0.24.apk](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.24/ATV_Sender_v0.24.apk) | [PDF](docs/ATV-Sender-Anleitung.pdf) · [unten](#-einrichtung) |
 | 💻 | **Windows** 10/11, v1.2 | [ATV-Sender.exe](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/windows-v1.2/ATV-Sender.exe) | [PDF](docs/ATV-Sender-Windows-Anleitung.pdf) · [Windows-Seite](windows/README.md) |
 
-Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
+Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases) · Was sich geändert hat: [CHANGELOG](CHANGELOG.md). Beide Programme finden jedes Apple TV im eigenen Netzwerk automatisch – einfach herunterladen, koppeln, loslegen.
 
 <p align="center"><a href="windows/README.md"><img src="docs/images/windows-banner.svg" alt="ATV Sender für Windows" width="100%"></a></p>
 
@@ -36,6 +36,7 @@ Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases)
 | 📱 | **Bildschirm + Ton spiegeln** | Ganzer Bildschirm oder eine einzelne App (Android 14+), Ton wird direkt mitgeschickt – auch wenn das Handy leise gestellt ist. |
 | 🎮 | **Fernbedienung** | Touchpad (Wischen = Pfeile, Tippen = OK), Pfeiltasten, Zurück, TV/Home, Play/Pause, App-Start, Apple TV ein/aus. |
 | 🔎 | **Findet das Apple TV selbst** | Keine IP-Adresse nötig – das Gerät wird im WLAN per Bonjour gefunden. |
+| 🌙 | **Hell & dunkel** | Die App richtet sich nach dem Dunkelmodus des Handys. |
 | 🔒 | **Lokal & verschlüsselt** | Alles läuft im eigenen WLAN. Keine Cloud, kein Konto, keine Werbung. |
 
 ## 📋 Voraussetzungen
@@ -51,7 +52,7 @@ Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases)
 1. **Apple TV vorbereiten**
    *Einstellungen → AirPlay und HomeKit*: AirPlay einschalten, Zugriff erlauben für **„Jeder im selben Netzwerk“** (oder „Jeder“).
 2. **App installieren**
-   Die [APK](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.15/ATV_Sender_v0.15.apk) aufs Handy laden und öffnen. Android fragt einmalig, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
+   Die [APK](https://github.com/Paddel89/Apple-Tv-Sender/releases/download/android-v0.24/ATV_Sender_v0.24.apk) aufs Handy laden und öffnen. Android fragt einmalig, ob Apps aus dieser Quelle installiert werden dürfen → erlauben.
 3. **Koppeln (einmalig)**
    App öffnen – sie sucht das Apple TV automatisch. Auf **Koppeln** tippen, die **PIN** vom Fernseher eintippen. Die Kopplung wird gespeichert.
 4. **Loslegen**
@@ -60,6 +61,18 @@ Alle Versionen: [Releases](https://github.com/Paddel89/Apple-Tv-Sender/releases)
 > **Fernbedienung:** Beim ersten Öffnen erscheint auf dem Fernseher eine eigene, zweite PIN – diese ebenfalls eintippen.
 
 ## 📖 Bedienung
+
+### Der Hauptbildschirm
+
+| Bereich | Inhalt |
+|---|---|
+| **Kopf** | Name und Statuszeile („Läuft auf dem Apple TV ✓“ usw.) |
+| **📺 Apple TV** | gefundenes Gerät mit IP und Kopplungsstatus, **Suchen** und **Koppeln** |
+| **Haupt-Tasten** | **Video oder Musik senden** · **Bildschirm + Ton spiegeln** · **Fernbedienung** |
+| **Wiedergabe** | erscheint nur, während etwas läuft: Titel, Zeit, Spulbalken, Pause / Weiter / Stopp (beim Spiegeln nur Stopp) |
+| **🔊 Ton** | Verstärkung für leise Videos und Musik vom Handy (Stufe 0–8) |
+| **⚙️ Einstellungen** | eingeklappt: Qualität und Ton beim Spiegeln, IP-Adresse von Hand |
+| **📋 Protokoll** | eingeklappt, **Kopieren** ist immer erreichbar; „Technische Details anzeigen“ für die Fehlersuche |
 
 ### 🎬 Video oder Musik senden
 *„Video oder Musik vom Handy senden“* → Datei wählen. Mit **Pause / Weiter / Stopp** und dem **Fortschrittsbalken** steuerst du die Wiedergabe.
@@ -75,7 +88,8 @@ Der **Ton-Regler** darüber hebt leise Aufnahmen an (Stufe 5 = „laut“ ist ei
 
 ### 🎮 Fernbedienung
 *„🎮 Fernbedienung“* öffnet eine dunkle Fernbedienung:
-Touchpad (wischen/tippen, lang drücken = halten), Pfeiltasten, **Zurück**, **TV** (lang = Home), **⏯**, **Apps** (Liste der installierten Apple-TV-Apps) sowie **Aus/An**.
+Touchpad (wischen/tippen, lang drücken = halten), Pfeiltasten, **Zurück**, **TV** (lang = Kontrollzentrum), **⏯**, **Lauter/Leiser**, **Apps** (Liste der installierten Apple-TV-Apps) sowie **Aus/An** für das Apple TV.
+Die Lautstärketasten am Handy regeln, solange die Fernbedienung offen ist, ebenfalls die Lautstärke.
 
 ## 🧩 So funktioniert's
 
@@ -103,7 +117,8 @@ Die App spricht direkt die Protokolle, die auch Apple-Geräte nutzen:
 
 ## ⚠️ Bekannte Einschränkungen
 
-- **Lautstärke des Fernsehers** lässt sich nicht vom Handy steuern, wenn der Fernseher keine Lautstärke über HDMI-CEC annimmt (Ein/Aus funktioniert).
+- **Fernseher ein-/ausschalten:** „Aus/An“ schaltet das Apple TV. Ob der Fernseher mitschaltet, hängt davon ab, ob er Befehle über HDMI-CEC annimmt – ältere Geräte tun das oft nicht (dann nur mit der Original-Fernbedienung per Infrarot).
+- **Lautstärke des Fernsehers** lässt sich nicht vom Handy steuern, wenn der Fernseher keine Lautstärke über HDMI-CEC annimmt.
 - **Display aus beim Spiegeln** ist durch Android nicht möglich. Beim *Senden einer Datei* darf das Display aus sein.
 - **Mini-Player** (Bild-im-Bild) erscheint beim Spiegeln so klein wie auf dem Handy.
 - **Kopierschutz:** Inhalte, die eine App vor Aufnahme schützt, können nicht gespiegelt werden.

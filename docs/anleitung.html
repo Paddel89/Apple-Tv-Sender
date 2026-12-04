@@ -33,7 +33,7 @@
 <section class="cover">
   <img class="full" src="images/banner.svg" alt="ATV Sender">
   <div class="sub">Anleitung für Einrichtung und Bedienung<br>Videos, Musik und den Bildschirm vom Android-Handy aufs Apple TV</div>
-  <div class="meta">Version 0.15 · Stand Dezember 2026</div>
+  <div class="meta">Version 0.24 · Stand Dezember 2026</div>
 </section>
 
 <h1>Inhalt</h1>
@@ -82,9 +82,22 @@
 <h3>Schritt 4 – Loslegen</h3>
 <p>Wenn die App <b>„Läuft auf dem Apple TV ✓“</b> anzeigt, ist alles bereit.</p>
 
+<h3>Der Hauptbildschirm</h3>
+<table>
+  <tr><th style="width:32%">Bereich</th><th>Inhalt</th></tr>
+  <tr><td>Kopf</td><td>Name und Statuszeile („Läuft auf dem Apple TV ✓“ usw.)</td></tr>
+  <tr><td>📺 Apple TV</td><td>gefundenes Gerät mit IP und Kopplungsstatus, <span class="k">Suchen</span> und <span class="k">Koppeln</span></td></tr>
+  <tr><td>Haupt-Tasten</td><td>Video oder Musik senden · Bildschirm + Ton spiegeln · Fernbedienung</td></tr>
+  <tr><td>Wiedergabe</td><td>erscheint nur, während etwas läuft: Titel, Zeit, Spulbalken, Pause / Weiter / Stopp</td></tr>
+  <tr><td>🔊 Ton</td><td>Verstärkung für leise Videos und Musik (Stufe 0–8)</td></tr>
+  <tr><td>⚙️ Einstellungen</td><td>eingeklappt: Qualität und Ton beim Spiegeln, IP-Adresse von Hand</td></tr>
+  <tr><td>📋 Protokoll</td><td>eingeklappt; <span class="k">Kopieren</span> ist immer sichtbar</td></tr>
+</table>
+<p>Die App ist hell oder dunkel – je nachdem, ob am Handy der Dunkelmodus eingeschaltet ist.</p>
+
 <h2>4. Video oder Musik senden</h2>
 <ol>
-  <li><span class="k">🎬 Video oder Musik vom Handy senden</span> tippen und eine Datei wählen – oder in einer anderen App <i>Teilen → Auf Apple TV abspielen</i>.</li>
+  <li><span class="k">🎬 Video oder Musik senden</span> tippen und eine Datei wählen – oder in einer anderen App <i>Teilen → Auf Apple TV abspielen</i>.</li>
   <li>Das Apple TV startet die Wiedergabe nach wenigen Sekunden.</li>
   <li>Mit <span class="k">Pause</span>, <span class="k">Weiter</span>, <span class="k">Stopp</span> und dem Fortschrittsbalken steuern.</li>
 </ol>
@@ -116,7 +129,7 @@
   <tr><td>TV</td><td>Startbildschirm, lange drücken = Home</td></tr>
   <tr><td>⏯</td><td>Wiedergabe / Pause</td></tr>
   <tr><td>Apps</td><td>Liste der Apple-TV-Apps, antippen zum Starten</td></tr>
-  <tr><td>Aus / An</td><td>Apple TV (und meist auch den Fernseher) aus- bzw. einschalten</td></tr>
+  <tr><td>Aus / An</td><td>Apple TV aus- bzw. einschalten (der Fernseher nur, wenn er HDMI-CEC unterstützt)</td></tr>
 </table>
 
 <h2>7. Hilfe bei Problemen</h2>
@@ -130,10 +143,11 @@
   <tr><td>Beim Spiegeln kein Ton</td><td>Manche Apps erlauben keine Tonaufnahme. Die Lautstärke des Handys spielt keine Rolle.</td></tr>
   <tr><td>Bild schwarz beim Spiegeln</td><td>Die App schützt ihre Inhalte (z. B. Netflix, Disney+). Das lässt sich nicht umgehen.</td></tr>
 </table>
-<div class="box"><b>Protokoll:</b> Unten in der App steht, was gerade passiert. Mit <span class="k">Protokoll kopieren</span> lässt es sich weitergeben – damit lässt sich fast jedes Problem eingrenzen. <span class="k">Details</span> zeigt zusätzliche technische Zeilen.</div>
+<div class="box"><b>Protokoll:</b> Unten in der App, unter „📋 Protokoll“, steht, was gerade passiert. Mit <span class="k">Kopieren</span> lässt es sich weitergeben – damit lässt sich fast jedes Problem eingrenzen. Ein Tipp auf „📋 Protokoll“ klappt es auf; „Technische Details anzeigen“ zeigt zusätzliche Zeilen.</div>
 
 <h2>8. Grenzen der App</h2>
 <ul>
+  <li>„Aus/An“ schaltet das <b>Apple TV</b>. Der <b>Fernseher</b> schaltet nur mit, wenn er Befehle über HDMI-CEC annimmt – ältere Geräte tun das oft nicht.</li>
   <li>Die <b>Lautstärke des Fernsehers</b> lässt sich nur steuern, wenn der Fernseher sie über HDMI-CEC annimmt.</li>
   <li><b>Display aus</b> während des Spiegelns ist durch Android nicht möglich (beim Senden einer Datei schon).</li>
   <li>Ein <b>Mini-Player</b> erscheint beim Spiegeln so klein wie auf dem Handy.</li>
