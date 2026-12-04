@@ -70,6 +70,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private final Runnable ticker = new Runnable() { public void run() { updateProgress(); main.postDelayed(this, 500); } };
 
     @Override protected void onCreate(Bundle b) {
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight); // light or dark, following the phone's setting
         super.onCreate(b);
         prefs = getSharedPreferences("atv", MODE_PRIVATE);
         selected = loadSelected();
@@ -223,7 +224,9 @@ public class MainActivity extends Activity implements LogBus.Listener {
         root.addView(seekBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         statusView = label("Bereit", 16, true);
-        statusView.setTextColor(Color.rgb(0, 120, 200));
+        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        statusView.setTextColor(night ? Color.rgb(56, 189, 248) : Color.rgb(0, 120, 200));
         root.addView(statusView);
 
         // --- advanced ---
@@ -284,7 +287,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.20\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.21\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
