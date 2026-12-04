@@ -125,7 +125,7 @@ public class RemoteActivity extends Activity {
         TextView hint = new TextView(this);
         hint.setTextColor(Color.rgb(120, 120, 130)); hint.setTextSize(12); hint.setPadding(dp(5), dp(10), dp(5), 0);
         hint.setText("Tipps: „TV“ lange drücken = Kontrollzentrum. „Zurück“ lange drücken = Startbildschirm. "
-            + "Beim ersten Mal zeigt der Fernseher eine PIN zum Koppeln. „Aus“/„An“ schalten das Apple TV.");
+            + "Die Lautstärketasten am Handy regeln hier den Fernseher. Beim ersten Mal zeigt der Fernseher eine PIN zum Koppeln.");
         root.addView(hint);
         setContentView(outer);
     }

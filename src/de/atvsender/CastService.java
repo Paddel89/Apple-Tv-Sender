@@ -458,7 +458,7 @@ public class CastService extends Service {
     private void drainVideo() {
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
         byte[] csd = null, lastKey = null; long lastSync = 0, lastFrame = System.currentTimeMillis(), lastFill = 0, lastPts = 0; int frames = 0;
-        boolean filling = false, waitKey = false;
+        boolean filling = false;
         while (active) {
             int idx;
             try { idx = videoEnc.dequeueOutputBuffer(bi, 100_000); } catch (Exception e) { break; }
@@ -475,7 +475,6 @@ public class CastService extends Service {
                     long pts = 90000 + (System.nanoTime() / 1000 - baseUs) * 9 / 100;
                     if (pts > lastPts) { lastPts = pts; hls.writeVideo(lastKey, pts, true); }
                     if (!filling) { filling = true; LogBus.log("~Kein neues Bild – halte den Stream mit dem letzten Bild am Laufen"); }
-                    waitKey = true; // after the repeated picture, only resume with a fresh keyframe
                 }
                 continue;
             }
@@ -491,18 +490,7 @@ public class CastService extends Service {
             if (key && csd != null) d = Crypto.concat(csd, d);
             if (key) lastKey = d;
             if (pts <= lastPts) continue;
-            lastFrame = now;
-            if (waitKey && !key) {
-                // Frames are back, but they build on pictures the Apple TV never got (it saw the repeated
-                // old picture instead): skip them until a new keyframe, otherwise the old image shows through.
-                if (now - lastSync > 150) {
-                    lastSync = now;
-                    try { Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); videoEnc.setParameters(b); } catch (Exception ignored) { }
-                }
-                continue;
-            }
-            waitKey = false;
-            lastPts = pts; filling = false;
+            lastPts = pts; lastFrame = now; filling = false;
             hls.writeVideo(d, pts, key);
             if (frames++ == 0) LogBus.log("Erstes Videobild codiert");
         }
