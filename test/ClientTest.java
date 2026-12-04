@@ -9,6 +9,6 @@ public class ClientTest { public static void main(String[] a) throws Exception {
   Thread.sleep(800); System.out.println("  state="+c2.playbackState());
   System.out.println("  info: "+c2.playbackInfo());
   c2.setRate(0); Thread.sleep(600); System.out.println("  state="+c2.playbackState());
-  System.out.println("  vol code="+c2.setVolume(50)); c2.seek(60); Thread.sleep(300); System.out.println("  pos="+c2.position()+" dur="+c2.duration());
+  c2.seek(60); Thread.sleep(300); System.out.println("  pos="+c2.position()+" dur="+c2.duration());
   Thread.sleep(2200); c2.stop(); System.out.println("CLIENT OK");
 }}

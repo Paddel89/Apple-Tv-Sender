@@ -34,7 +34,6 @@ public final class Booster {
     }
 
     /** Decodes the audio once to find its loudest sample (0..1); -1 if there is no audio track. */
-    public static double scanPeak(Context ctx, Uri uri, Progress p) throws IOException { double[] r = scan(ctx, uri, p); return r == null ? -1 : r[0]; }
 
     /** Returns {peak, loudness} (0..1) where loudness is the 95th percentile of 50 ms RMS windows; null without audio. */
     public static double[] scan(Context ctx, Uri uri, Progress p) throws IOException {

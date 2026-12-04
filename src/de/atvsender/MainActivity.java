@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.net.nsd.NsdManager;
@@ -40,7 +41,6 @@ import java.util.Map;
 
 public class MainActivity extends Activity implements LogBus.Listener {
     private static final int REQ_CAPTURE = 1, REQ_PERMS = 2, REQ_FILE = 3;
-    private static final String TEST_URL = "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8";
 
     /** A found AirPlay receiver. */
     private static final class Device { String name, ip, id, model; }
@@ -52,7 +52,8 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private RadioGroup quality;
     private SeekBar boostBar;
     private TextView boostLabel;
-    private LinearLayout foundList, advanced;
+    private LinearLayout foundList, settingsBox, playerCard;
+    private Button pauseBtn, resumeBtn;
     private EditText ipField;
     private final Handler main = new Handler(Looper.getMainLooper());
     private NsdManager nsd;
@@ -61,7 +62,6 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private boolean resolving;
     private final Map<String, Device> found = new LinkedHashMap<>();
     private Device selected;
-    private volatile AirPlayClient testClient;
     private Runnable afterPair;
     private TextView progressView;
     private SeekBar seekBar;
@@ -119,11 +119,16 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void updateProgress() {
         CastService s = CastService.instance;
-        if (s == null || !CastService.running || !s.isFileMode()) { progressView.setVisibility(View.GONE); seekBar.setVisibility(View.GONE); return; }
+        boolean on = s != null && CastService.running;
+        playerCard.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        boolean file = s.isFileMode();
+        pauseBtn.setVisibility(file ? View.VISIBLE : View.GONE);
+        resumeBtn.setVisibility(file ? View.VISIBLE : View.GONE);
+        if (!file) { progressView.setText("📱 Bildschirm wird gespiegelt"); seekBar.setVisibility(View.GONE); return; }
         double pos = s.position(), dur = s.duration();
-        progressView.setVisibility(View.VISIBLE);
         String t = s.title();
-        progressView.setText((t != null ? t + "\n" : "") + CastService.fmtSec(pos) + " / " + (dur > 0 ? CastService.fmtSec(dur) : "–:––"));
+        if (!seeking) progressView.setText((t != null ? "🎬 " + t + "\n" : "") + CastService.fmtSec(pos) + " / " + (dur > 0 ? CastService.fmtSec(dur) : "–:––"));
         if (dur > 0) {
             seekBar.setVisibility(View.VISIBLE);
             seekBar.setMax((int) dur);
@@ -132,60 +137,156 @@ public class MainActivity extends Activity implements LogBus.Listener {
     }
 
     // ---------------- UI ----------------
+    private boolean night;
+    private int cBg, cCard, cText, cMuted, cBtn;
+    private static final int ACCENT = Color.rgb(37, 99, 235);
+
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
+    private GradientDrawable round(int color, int radiusDp) {
+        GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(radiusDp)); return g;
+    }
+
     private Button button(String text, View.OnClickListener l) {
-        Button bt = new Button(this); bt.setText(text); bt.setAllCaps(false); bt.setOnClickListener(l); return bt;
+        Button bt = new Button(this); bt.setText(text); bt.setAllCaps(false); bt.setTextSize(15);
+        bt.setTextColor(cText); bt.setBackground(round(cBtn, 12)); bt.setStateListAnimator(null);
+        bt.setOnClickListener(l); return bt;
+    }
+
+    private Button primary(String text, View.OnClickListener l) {
+        Button bt = button(text, l);
+        bt.setTextColor(Color.WHITE); bt.setTypeface(Typeface.DEFAULT_BOLD); bt.setTextSize(17); bt.setBackground(round(ACCENT, 14));
+        return bt;
     }
 
     private TextView label(String text, int sp, boolean bold) {
-        TextView t = new TextView(this); t.setText(text); t.setTextSize(sp);
+        TextView t = new TextView(this); t.setText(text); t.setTextSize(sp); t.setTextColor(cText);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(8), 0, dp(4)); return t;
+        t.setPadding(0, dp(2), 0, dp(2)); return t;
+    }
+
+    private TextView muted(String text, int sp) { TextView t = label(text, sp, false); t.setTextColor(cMuted); return t; }
+
+    private LinearLayout card(LinearLayout root) {
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(cCard, 18)); c.setPadding(dp(16), dp(14), dp(16), dp(16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(12));
+        root.addView(c, lp);
+        return c;
+    }
+
+    private void add(LinearLayout parent, View v, int heightDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightDp > 0 ? dp(heightDp) : ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(5), 0, dp(5));
+        parent.addView(v, lp);
     }
 
     private LinearLayout row(View... views) {
         LinearLayout r = new LinearLayout(this);
-        for (View v : views) r.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        for (int i = 0; i < views.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1);
+            lp.setMargins(i == 0 ? 0 : dp(5), 0, i == views.length - 1 ? 0 : dp(5), 0);
+            r.addView(views[i], lp);
+        }
         return r;
     }
 
+    /** Header row that folds a section open/closed. */
+    private TextView fold(final LinearLayout card, String title, final View body) {
+        final TextView h = label(title + "  ▾", 16, true);
+        h.setPadding(0, dp(4), 0, dp(4));
+        final String base = title;
+        body.setVisibility(View.GONE);
+        h.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            boolean show = body.getVisibility() != View.VISIBLE;
+            body.setVisibility(show ? View.VISIBLE : View.GONE);
+            h.setText(base + (show ? "  ▴" : "  ▾"));
+        } });
+        return h;
+    }
+
     private void buildUi() {
+        night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        cBg = night ? Color.rgb(10, 12, 18) : Color.rgb(241, 245, 249);
+        cCard = night ? Color.rgb(24, 27, 36) : Color.WHITE;
+        cText = night ? Color.rgb(229, 231, 235) : Color.rgb(15, 23, 42);
+        cMuted = night ? Color.rgb(148, 163, 184) : Color.rgb(100, 116, 139);
+        cBtn = night ? Color.rgb(38, 43, 56) : Color.rgb(226, 232, 240);
+        getWindow().setStatusBarColor(cBg);
+        getWindow().setNavigationBarColor(cBg);
+        if (!night) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (getActionBar() != null) getActionBar().hide();
+
         ScrollView outer = new ScrollView(this);
+        outer.setBackgroundColor(cBg);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(16), dp(16), dp(16));
+        root.setPadding(dp(16), dp(20), dp(16), dp(24));
         outer.addView(root);
 
-        root.addView(label("Apple TV Sender", 24, true));
-        root.addView(label("Schickt Videos, Musik oder deinen Bildschirm mit Ton an dein Apple TV (über WLAN).", 14, false));
+        // --- header ---
+        root.addView(label("ATV Sender", 28, true));
+        root.addView(muted("Videos, Musik und Bildschirm aufs Apple TV", 14));
+        statusView = label("Bereit", 15, true);
+        statusView.setTextColor(night ? Color.rgb(56, 189, 248) : Color.rgb(0, 110, 200));
+        statusView.setPadding(0, dp(10), 0, dp(12));
+        root.addView(statusView);
 
         // --- device ---
-        root.addView(label("Apple TV", 16, true));
-        deviceView = label("", 15, false);
-        root.addView(deviceView);
-        pairView = label("", 13, false);
-        root.addView(pairView);
+        LinearLayout dev = card(root);
+        deviceView = label("", 17, true);
+        dev.addView(deviceView);
+        pairView = muted("", 13);
+        dev.addView(pairView);
         foundList = new LinearLayout(this); foundList.setOrientation(LinearLayout.VERTICAL);
-        root.addView(foundList);
-        root.addView(row(
-            button("Neu suchen", new View.OnClickListener() { public void onClick(View v) { startDiscovery(); } }),
-            button("Koppeln", new View.OnClickListener() { public void onClick(View v) { pair(null); } })));
+        dev.addView(foundList);
+        add(dev, row(
+            button("🔎  Suchen", new View.OnClickListener() { public void onClick(View v) { startDiscovery(); } }),
+            button("🔗  Koppeln", new View.OnClickListener() { public void onClick(View v) { pair(null); } })), 0);
 
-        Button remote = button("🎮  Fernbedienung", new View.OnClickListener() { public void onClick(View v) {
+        // --- main actions ---
+        LinearLayout act = card(root);
+        add(act, primary("🎬   Video oder Musik senden", new View.OnClickListener() { public void onClick(View v) { pickFile(); } }), 60);
+        add(act, button("📱   Bildschirm + Ton spiegeln", new View.OnClickListener() { public void onClick(View v) { startCast(); } }), 54);
+        add(act, button("🎮   Fernbedienung", new View.OnClickListener() { public void onClick(View v) {
             if (needDevice()) return;
-            startActivity(new Intent(MainActivity.this, RemoteActivity.class)); } });
-        remote.setTextSize(17);
-        root.addView(remote);
+            startActivity(new Intent(MainActivity.this, RemoteActivity.class)); } }), 54);
 
-        // --- send ---
-        root.addView(label("Senden", 16, true));
-        boostLabel = label("", 14, true);
-        root.addView(boostLabel);
+        // --- now playing (only while something runs) ---
+        playerCard = card(root);
+        progressView = label("", 15, true);
+        playerCard.addView(progressView);
+        seekBar = new SeekBar(this); seekBar.setVisibility(View.GONE); seekBar.setPadding(dp(4), dp(10), dp(4), dp(10));
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int p, boolean user) {
+                CastService s = CastService.instance;
+                if (user && s != null) progressView.setText((s.title() != null ? "🎬 " + s.title() + "\n" : "") + "→ " + CastService.fmtSec(p) + " / " + CastService.fmtSec(s.duration()));
+            }
+            public void onStartTrackingTouch(SeekBar b) { seeking = true; }
+            public void onStopTrackingTouch(SeekBar b) {
+                final int target = b.getProgress();
+                final CastService s = CastService.instance;
+                if (s != null) new Thread(new Runnable() { public void run() { s.seekTo(target); } }).start();
+                main.postDelayed(new Runnable() { public void run() { seeking = false; } }, 2500);
+            }
+        });
+        playerCard.addView(seekBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pauseBtn = button("⏸  Pause", new View.OnClickListener() { public void onClick(View v) { rate(0); } });
+        resumeBtn = button("▶  Weiter", new View.OnClickListener() { public void onClick(View v) { rate(1); } });
+        add(playerCard, row(pauseBtn, resumeBtn, button("⏹  Stopp", new View.OnClickListener() { public void onClick(View v) { stopAllCasts(); } })), 0);
+        playerCard.setVisibility(View.GONE);
+
+        // --- sound boost ---
+        LinearLayout snd = card(root);
+        boostLabel = label("", 15, true);
+        snd.addView(boostLabel);
+        snd.addView(muted("Hebt leise Videos und Musik vom Handy an", 13));
         boostBar = new SeekBar(this);
         boostBar.setMax(8);
         boostBar.setProgress(prefs.getInt("boostLevel", 5));
-        boostBar.setPadding(dp(8), dp(4), dp(8), dp(4));
+        boostBar.setPadding(dp(4), dp(10), dp(4), dp(6));
         updateBoostLabel(boostBar.getProgress());
         boostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar b, int p, boolean user) { updateBoostLabel(p); }
@@ -198,83 +299,59 @@ public class MainActivity extends Activity implements LogBus.Listener {
                     new Thread(new Runnable() { public void run() { s.setBoostLevel(lvl); } }).start();
             }
         });
-        root.addView(boostBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(button("🎬  Video oder Musik vom Handy senden", new View.OnClickListener() { public void onClick(View v) { pickFile(); } }));
-        root.addView(button("📱  Bildschirm + Ton spiegeln", new View.OnClickListener() { public void onClick(View v) { startCast(); } }));
-        root.addView(row(
-            button("⏸ Pause", new View.OnClickListener() { public void onClick(View v) { rate(0); } }),
-            button("▶ Weiter", new View.OnClickListener() { public void onClick(View v) { rate(1); } }),
-            button("⏹ Stopp", new View.OnClickListener() { public void onClick(View v) { stopAllCasts(); } })));
-        progressView = label("", 15, true); progressView.setVisibility(View.GONE);
-        root.addView(progressView);
-        seekBar = new SeekBar(this); seekBar.setVisibility(View.GONE); seekBar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar b, int p, boolean user) {
-                CastService s = CastService.instance;
-                if (user && s != null) progressView.setText((s.title() != null ? s.title() + "\n" : "") + "→ " + CastService.fmtSec(p) + " / " + CastService.fmtSec(s.duration()));
-            }
-            public void onStartTrackingTouch(SeekBar b) { seeking = true; }
-            public void onStopTrackingTouch(SeekBar b) {
-                final int target = b.getProgress();
-                final CastService s = CastService.instance;
-                if (s != null) new Thread(new Runnable() { public void run() { s.seekTo(target); } }).start();
-                main.postDelayed(new Runnable() { public void run() { seeking = false; } }, 2500);
-            }
-        });
-        root.addView(seekBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        snd.addView(boostBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        statusView = label("Bereit", 16, true);
-        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        statusView.setTextColor(night ? Color.rgb(56, 189, 248) : Color.rgb(0, 120, 200));
-        root.addView(statusView);
-
-        // --- advanced ---
-        final Button adv = button("Weitere Einstellungen ▾", null);
-        root.addView(adv);
-        advanced = new LinearLayout(this); advanced.setOrientation(LinearLayout.VERTICAL); advanced.setVisibility(View.GONE);
-        adv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            boolean show = advanced.getVisibility() != View.VISIBLE;
-            advanced.setVisibility(show ? View.VISIBLE : View.GONE);
-            adv.setText(show ? "Weitere Einstellungen ▴" : "Weitere Einstellungen ▾");
-        } });
-        root.addView(advanced);
-        advanced.addView(label("Spiegeln: Qualität", 14, true));
+        // --- settings (folded) ---
+        LinearLayout set = card(root);
+        settingsBox = new LinearLayout(this); settingsBox.setOrientation(LinearLayout.VERTICAL);
+        set.addView(fold(set, "⚙️  Einstellungen", settingsBox));
+        set.addView(settingsBox);
+        settingsBox.addView(label("Qualität beim Spiegeln", 14, true));
         quality = new RadioGroup(this); quality.setOrientation(RadioGroup.HORIZONTAL);
         String[] q = {"Niedrig", "Mittel", "Hoch"};
-        for (int i = 0; i < 3; i++) { RadioButton rb = new RadioButton(this); rb.setText(q[i]); rb.setId(100 + i); quality.addView(rb); }
+        for (int i = 0; i < 3; i++) { RadioButton rb = new RadioButton(this); rb.setText(q[i]); rb.setTextColor(cText); rb.setId(100 + i); quality.addView(rb); }
         quality.check(100 + prefs.getInt("quality", 1));
-        advanced.addView(quality);
-        audioBox = new CheckBox(this); audioBox.setText("Beim Spiegeln Ton mitsenden"); audioBox.setChecked(prefs.getBoolean("audio", true));
-        advanced.addView(audioBox);
-        advanced.addView(button("Verbindungstest: Beispielvideo von Apple abspielen", new View.OnClickListener() { public void onClick(View v) { testVideo(); } }));
-        advanced.addView(label("Falls die Suche nichts findet – IP von Hand (Apple TV → Einstellungen → Netzwerk):", 13, false));
+        settingsBox.addView(quality);
+        audioBox = new CheckBox(this); audioBox.setText("Beim Spiegeln Ton mitsenden"); audioBox.setTextColor(cText);
+        audioBox.setChecked(prefs.getBoolean("audio", true));
+        settingsBox.addView(audioBox);
+        settingsBox.addView(muted("Apple TV nicht gefunden? IP-Adresse eingeben (Apple TV → Einstellungen → Netzwerk):", 13));
         ipField = new EditText(this);
-        ipField.setHint("z. B. 192.168.1.20");
+        ipField.setHint("z. B. 192.168.1.20"); ipField.setTextColor(cText); ipField.setHintTextColor(cMuted);
         ipField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        advanced.addView(row(ipField, button("Übernehmen", new View.OnClickListener() { public void onClick(View v) {
+        LinearLayout ipRow = new LinearLayout(this);
+        ipRow.addView(ipField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2));
+        ipRow.addView(button("Übernehmen", new View.OnClickListener() { public void onClick(View v) {
             String ip = ipField.getText().toString().trim();
             if (ip.isEmpty()) return;
             Device d = new Device(); d.ip = ip; d.name = "Apple TV (" + ip + ")"; d.id = ip;
             select(d);
-        } })));
+        } }), new LinearLayout.LayoutParams(0, dp(46), 1));
+        settingsBox.addView(ipRow);
 
-        LinearLayout logRow = new LinearLayout(this);
-        logRow.addView(label("Protokoll", 16, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        CheckBox det = new CheckBox(this); det.setText("Details");
+        // --- log (folded, copy always reachable) ---
+        LinearLayout lg = card(root);
+        LinearLayout logBody = new LinearLayout(this); logBody.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout logHead = new LinearLayout(this); logHead.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        logHead.addView(fold(lg, "📋  Protokoll", logBody), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button copy = button("Kopieren", new View.OnClickListener() { public void onClick(View v) { copyLog(); } });
+        logHead.addView(copy, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        lg.addView(logHead);
+        lg.addView(logBody);
+        CheckBox det = new CheckBox(this); det.setText("Technische Details anzeigen"); det.setTextColor(cMuted);
         det.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(android.widget.CompoundButton b, boolean on) { LogBus.setDetails(on); } });
-        logRow.addView(det);
-        logRow.addView(button("Protokoll kopieren", new View.OnClickListener() { public void onClick(View v) { copyLog(); } }));
-        root.addView(logRow);
+        logBody.addView(det);
         logScroll = new ScrollView(this);
+        logScroll.setBackground(round(night ? Color.rgb(14, 16, 22) : Color.rgb(241, 245, 249), 10));
+        logScroll.setPadding(dp(8), dp(6), dp(8), dp(6));
         logView = new TextView(this);
-        logView.setTextSize(11); logView.setTypeface(Typeface.MONOSPACE); logView.setTextIsSelectable(true);
+        logView.setTextSize(11); logView.setTypeface(Typeface.MONOSPACE); logView.setTextIsSelectable(true); logView.setTextColor(cMuted);
         logScroll.addView(logView);
-        root.addView(logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        logBody.addView(logScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(280)));
 
-        root.addView(label("Tipp: Handy und Apple TV müssen im selben WLAN sein. Auf dem Apple TV unter Einstellungen → AirPlay und HomeKit "
-            + "AirPlay einschalten und „Zugriff erlauben“ auf „Jeder im selben Netzwerk“ stellen. Wenn etwas nicht klappt: „Protokoll kopieren“ und an Claude schicken.", 12, false));
+        root.addView(muted("Handy und Apple TV müssen im selben WLAN sein. Auf dem Apple TV: Einstellungen → AirPlay und HomeKit → "
+            + "„Jeder im selben Netzwerk“.", 12));
         setContentView(outer);
         updateDeviceInfo();
     }
@@ -287,7 +364,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
 
     private void copyLog() {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.21\n" + LogBus.all()));
+        cm.setPrimaryClip(ClipData.newPlainText("ATV Sender Protokoll", "ATV Sender v0.22\n" + LogBus.all()));
         Toast.makeText(this, "Protokoll kopiert", Toast.LENGTH_SHORT).show();
     }
 
@@ -309,17 +386,17 @@ public class MainActivity extends Activity implements LogBus.Listener {
     private String cred() { return selected == null ? null : prefs.getString("cred_" + selected.id, null); }
 
     private void updateDeviceInfo() {
-        if (selected == null) { deviceView.setText("Suche Apple TV im WLAN …"); pairView.setText(""); }
+        if (selected == null) { deviceView.setText("📺  Suche Apple TV …"); pairView.setText("im selben WLAN"); }
         else {
-            deviceView.setText("📺 " + selected.name + "   (" + selected.ip + ")");
-            pairView.setText(cred() != null ? "✓ gekoppelt" : "Noch nicht gekoppelt – passiert beim ersten Senden automatisch (PIN am Fernseher).");
+            deviceView.setText("📺  " + selected.name);
+            pairView.setText(selected.ip + "  ·  " + (cred() != null ? "✓ gekoppelt" : "noch nicht gekoppelt – passiert beim ersten Senden (PIN am Fernseher)"));
         }
         foundList.removeAllViews();
         if (found.size() > 1 || (found.size() == 1 && selected != null && !found.containsKey(selected.id))) {
             for (final Device d : found.values()) {
                 if (selected != null && d.id.equals(selected.id)) continue;
-                foundList.addView(button("Stattdessen: " + d.name + (d.model != null ? " – " + d.model : ""), new View.OnClickListener() {
-                    public void onClick(View v) { select(d); } }));
+                add(foundList, button("Stattdessen: " + d.name, new View.OnClickListener() {
+                    public void onClick(View v) { select(d); } }), 44);
             }
         }
     }
@@ -497,37 +574,6 @@ public class MainActivity extends Activity implements LogBus.Listener {
         main.postDelayed(new Runnable() { public void run() { startForegroundService(i); } }, CastService.running ? 1200 : 0);
     }
 
-    // ---------------- test video ----------------
-    private void testVideo() {
-        withPairing(new Runnable() { public void run() {
-            final Device d = selected; final String cr = cred();
-            stopAllCasts();
-            LogBus.status("Starte Beispielvideo auf " + d.name + " …");
-            new Thread(new Runnable() { public void run() {
-                AirPlayClient c = new AirPlayClient(d.ip, 7000, LogBus.CLIENT);
-                testClient = c;
-                try {
-                    c.connect();
-                    c.verify(AirPlayClient.Credentials.parse(cr));
-                    c.playUrl(TEST_URL);
-                    LogBus.status("Beispielvideo gesendet – läuft es auf dem Fernseher?");
-                    for (int i = 0; i < 400 && testClient == c; i++) {
-                        Thread.sleep(3000);
-                        Object info = c.playbackInfo();
-                        if (i % 4 == 0 || String.valueOf(info).contains("error")) LogBus.log("Wiedergabe-Info: " + shortInfo(info));
-                    }
-                } catch (Exception e) {
-                    if (testClient == c) LogBus.status("Test fehlgeschlagen: " + e.getMessage());
-                } finally { c.close(); }
-            } }).start();
-        } });
-    }
-
-    private static String shortInfo(Object info) {
-        String s = String.valueOf(info);
-        return s.length() > 400 ? s.substring(0, 400) + " …" : s;
-    }
-
     // ---------------- screen mirroring ----------------
     private void startCast() {
         withPairing(new Runnable() { public void run() {
@@ -559,21 +605,7 @@ public class MainActivity extends Activity implements LogBus.Listener {
         if (s != null) s.setRate(r); else Toast.makeText(this, "Gerade läuft nichts", Toast.LENGTH_SHORT).show();
     }
 
-    private boolean volume(int dir) {
-        CastService s = CastService.instance;
-        if (s == null || !CastService.running) { Toast.makeText(this, "Gerade läuft nichts", Toast.LENGTH_SHORT).show(); return false; }
-        s.adjustVolume(dir);
-        return true;
-    }
-
-
-    private void stopTest() {
-        final AirPlayClient c = testClient; testClient = null;
-        if (c != null) new Thread(new Runnable() { public void run() { c.stop(); } }).start();
-    }
-
     private void stopAllCasts() {
-        stopTest();
         if (CastService.running) startService(new Intent(this, CastService.class).setAction("stop"));
     }
 
